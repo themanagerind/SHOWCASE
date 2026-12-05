@@ -208,6 +208,26 @@ Revenue model: SUBSCRIPTION ONLY. No commission. There is NO free plan.
   - `/prefill/start` is limited to 20 attempts per hour per IP (token guessing). `/welcome` without a token goes to the normal login.
   - A resident can always sign up directly with OTP; the account is identified by the mobile number, so a later "Shop Now" opens the same account and only fills empty fields.
 
+### 4.13 Community Marketplace — used items between people (design APPROVED 2026-12-05, not built yet)
+
+People (not businesses) buy and sell their own used items. Showcase only connects buyer and seller; it never handles payment or delivery.
+
+- **Who can sell**: any OTP-verified user, from their personal account only. A retailer may also sell personal used items from their personal account (owner decision), never from the shop. Every account has at most **5 active listings** at a time (personal use, not a dealer business).
+- **Listing**: title, category, price, condition (like new / good / fair), up to 5 photos, area (locality + city). The exact address is never shown. A listing expires after 30 days; the seller can renew it or mark it "Sold". Free — no fees or paid boosts (owner decision).
+- **Profiles (seller and buyer)**: everyone can see the name, photo, area/city, member since, number of items sold/bought, and rating. **Never shown to anyone**: mobile number, flat/house address, floor, email (DPDP: only what a deal needs).
+- **Talking**: buyer and seller first chat inside the app. Either side can:
+  - share their own number with the other ("Share my number"), or
+  - ask the other for their number ("Request number"), which the other can Accept or Decline.
+- A chat and any shared number are visible **only to those two people**. An admin sees a conversation only when one of them reports it. A number once shown cannot be hidden again, so either side can **Block** the other, which ends the chat and stops new messages and requests.
+- **Search**: radius search like Discover (PostGIS), category filter, and a "My society only" filter for people whose profile has a society name.
+- **Safety**:
+  - report a listing, chat or user; admin report queue;
+  - a list of items that may not be listed (weapons, medicines, alcohol, tobacco, stolen or counterfeit goods, live animals);
+  - rate limits on messages and number requests;
+  - safety tips in the app ("never pay in advance, see the item before paying").
+- After a deal, buyer and seller may rate each other (can come in a later step).
+- Build order: step 9, before courier (owner decision 2026-12-05). Detailed screens and API are planned before coding, per §13.
+
 ## 5. Subscription System (Admin-controlled)
 
 - Plans: BASIC, PRO, PREMIUM. No free plan. Prices, features and limits are all editable by admin.
@@ -289,9 +309,10 @@ app/
 6. Wallets (THE-MANAGER code redemption, points ledger) + booking with points + purchase + retailer reward offers — built as 6a (wallets + code redemption), 6b (bookings), 6c (reward offers)
 7. Expired-retailer limited access behaviour
 8. Ratings, analytics events and dashboard
-9. Courier integration (abstract service + one provider) — **on hold (owner decision 2026-10-18)**; online orders/delivery are not built until the owner restarts this step
-10. Lead scoring (rule-based first, then ML)
-11. PWA polish, i18n, push notifications
+9. Community Marketplace for used items between people (§4.13) — next step (owner decision 2026-12-05)
+10. Courier integration (abstract service + one provider) — **on hold (owner decision 2026-10-18)**; online orders/delivery are not built until the owner restarts this step
+11. Lead scoring (rule-based first, then ML)
+12. PWA polish, i18n, push notifications
 
 ## 10. Instructions to the AI Assistant
 

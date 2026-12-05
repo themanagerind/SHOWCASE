@@ -2,6 +2,13 @@
 
 Online storefront PWA for offline retailers in India. **Read [SPEC.md](SPEC.md) first** — it is the single source of truth.
 
+## Community Marketplace (planned — next step)
+
+Besides retailer shops, people will be able to buy and sell their own used items (personal accounts only, at most 5
+active listings, free). Profiles of buyers and sellers are public except the mobile number and home address; buyer and
+seller chat in the app and can choose to share their number, or ask for the other's. Only those two people see their
+chat and numbers. Full rules: [SPEC.md §4.13](SPEC.md).
+
 ## Run with Docker
 
 ```bash

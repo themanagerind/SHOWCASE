@@ -142,3 +142,8 @@
   - Unknown product ids say "Not found". Login returns to the page you were on, and the language saved in the profile follows you across devices.
   - Units, star labels and plan status are translated, digits are 0–9 everywhere, green text meets WCAG AA contrast, tap targets are larger and repeat taps are guarded.
 - Demo seed works with the unique payment reference. Backend: 294 tests passing.
+
+## Spec change — Community Marketplace (owner decision 2026-12-05)
+- SPEC §4.13 added: people sell their own used items from personal accounts (retailers too, never from the shop), at most 5 active listings each, free.
+- Public profiles without phone number or home address. In-app chat, with "Share my number" and "Request number" (accept/decline). Only the two people in a deal see their chat and numbers. Block and report, a prohibited-items list, and rate limits.
+- Build order: the marketplace becomes step 9; courier moves to step 10 and stays on hold. README gets a short "planned" section. No code yet.
