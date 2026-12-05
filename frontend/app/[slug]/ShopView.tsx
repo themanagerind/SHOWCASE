@@ -16,7 +16,10 @@ export default function ShopView({ data: initial, slug, source }: { data: Storef
   const [err, setErr] = useState<{ id: string; text: string } | null>(null);
   // The server page may be up to a minute old: load fresh prices, discounts and stock right away (deep audit).
   const [data, setData] = useState(initial);
-  const reload = () => api<Storefront>(`/retailers/${encodeURIComponent(slug)}`).then(setData).catch(() => {});
+  // Product views are tracked only from fresh data: the cached page can list a product removed since (QA: 400s).
+  const [fresh, setFresh] = useState(false);
+  const reload = () => api<Storefront>(`/retailers/${encodeURIComponent(slug)}`)
+    .then((d) => { setData(d); setFresh(true); }).catch(() => {});
   useEffect(() => { if (initial) reload(); }, [slug]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function reserve(p: Product) {
@@ -40,7 +43,7 @@ export default function ShopView({ data: initial, slug, source }: { data: Storef
   // Analytics (SPEC 4.9): one shop_view per visit; a product counts as "seen" when half its card is on screen.
   const seen = useRef(new Set<string>());
   useEffect(() => {
-    if (!data) return;
+    if (!data || !fresh) return;
     track(slug, "shop_view");
     const io = new IntersectionObserver((entries) => entries.forEach((e) => {
       const id = (e.target as HTMLElement).dataset.pid;
@@ -48,7 +51,7 @@ export default function ShopView({ data: initial, slug, source }: { data: Storef
     }), { threshold: 0.5 });
     document.querySelectorAll<HTMLElement>(".product[data-pid]").forEach((el) => io.observe(el));
     return () => io.disconnect();
-  }, [data, slug]);
+  }, [data, fresh, slug]);
 
   if (!data) {
     return (

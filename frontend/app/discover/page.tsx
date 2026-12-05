@@ -54,6 +54,14 @@ export default function DiscoverPage() {
     const qs = new URLSearchParams({ radius_km: String(radius), limit: String(PAGE), offset: String(offset) });
     if (coords) { qs.set("lat", String(coords.lat)); qs.set("lng", String(coords.lng)); }
     if (category.trim()) qs.set("category", category.trim());
+    if (!coords && !isLoggedIn()) {
+      // Logged out without location: the server can only answer 400 location_required, so don't ask (QA).
+      setItems([]);
+      setUsedLocation(false);
+      setHasMore(false);
+      setError(t("needLocation"));
+      return;
+    }
     try {
       const r = await api<Discovery>(`/discovery/shops?${qs}`);
       setError(null);
@@ -136,15 +144,18 @@ export default function DiscoverPage() {
             <div className="note">{t("productSearchHint")}</div>
           </>
         )}
-        {coords !== undefined && (
-          <div className="note">
-            {usedLocation ? `📍 ${t("usingLocation")}` : t("usingProfile")}
-            {!usedLocation && (
-              <> · <button className="linkbtn" style={{ color: "var(--navy)", padding: 0 }}
-                onClick={() => getPosition().then(setCoords)}>{t("useMyLocation")}</button></>
-            )}
-          </div>
-        )}
+        {/* Always takes its line, so the list below does not jump when the location answer arrives (QA: CLS). */}
+        <div className="note" style={{ minHeight: "1.6em" }}>
+          {coords !== undefined && (
+            <>
+              {usedLocation ? `📍 ${t("usingLocation")}` : t("usingProfile")}
+              {!usedLocation && (
+                <> · <button className="linkbtn" style={{ color: "var(--navy)", padding: 0 }}
+                  onClick={() => getPosition().then(setCoords)}>{t("useMyLocation")}</button></>
+              )}
+            </>
+          )}
+        </div>
       </div>
 
       {tab === "products" ? (
@@ -180,7 +191,7 @@ export default function DiscoverPage() {
               <button className="btn secondary" onClick={() => load(0)}>{t("retry")}</button></div>
           )}
           {items === null ? (
-            <div className="card">{t("loading")}</div>
+            <div className="card" style={{ minHeight: 240 }}>{t("loading")}</div>
           ) : items.length === 0 && !error ? (
             <div className="card muted">{t("noShopsNearby")}</div>
           ) : (

@@ -1,8 +1,10 @@
-// Minimal service worker: network-first for pages, cache fallback when offline.
-// Full offline caching and push notifications come in step 11.
-const CACHE = "showcase-v2";
+// Minimal service worker: network-first for pages, cache fallback when offline, and an offline page for pages
+// that were never opened (QA finding). Full offline caching and push notifications come in step 11.
+const CACHE = "showcase-v3";
+const OFFLINE = "/offline.html";
 
-self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("install", (e) => e.waitUntil(
+  caches.open(CACHE).then((c) => c.add(new Request(OFFLINE, { cache: "reload" }))).then(() => self.skipWaiting())));
 self.addEventListener("activate", (e) => e.waitUntil(
   caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
     .then(() => self.clients.claim())));
@@ -21,6 +23,7 @@ self.addEventListener("fetch", (event) => {
         }
         return res;
       })
-      .catch(() => caches.match(req).then((hit) => hit || Response.error()))
+      .catch(() => caches.match(req).then((hit) => hit ||
+        (req.mode === "navigate" ? caches.match(OFFLINE).then((o) => o || Response.error()) : Response.error())))
   );
 });

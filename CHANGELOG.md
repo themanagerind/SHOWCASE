@@ -171,3 +171,10 @@
 - Flagged reviews (50 per page, at most 200) and reward-offer participants (100 per page, "Show more") are paged instead of loading everything.
 - Payment link: https and a public host name only. The API answers only to `ALLOWED_HOSTS` (+ localhost/api) and gzips JSON over 1 KB except login answers. Security headers are now plain ASGI middleware.
 - 7 new backend tests (333 total). `.env.example` and `docs/SECURITY.md` list `ALLOWED_HOSTS`.
+
+## QA fixes, part 2 — offline page, 404s, SEO, PWA (2026-12-05)
+- A page never opened before now shows a translated "You are offline" page (8 languages) instead of the browser error. The service worker cache moves to `showcase-v3`, and the update still replaces the old cache.
+- Unknown shop links return a real HTTP 404. `/robots.txt` keeps account, admin and marketplace pages out of search engines. Every shop page has a meta description (a fallback when the shop wrote none). Lighthouse SEO is 100 on public pages.
+- /discover: no request without a location when logged out (no console 400), and the list no longer jumps when the location arrives (mobile layout shift 0.107 → 0.058). Shop pages count product views only from fresh data, so a product removed in the last minute no longer causes a 400.
+- Manifest: `id`, separate `any` and `maskable` icons (new padded maskable icons), phone and desktop screenshots. Preconnect to the API origin.
+- Re-tested locally: API 99/99, UI 82/82, PWA 60/61 (the SW update check passes through the proxy), security 73/74 (CSP on API JSON is info only), load test zero 5xx, axe clean.

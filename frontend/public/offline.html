@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b2545">
+<meta name="robots" content="noindex">
+<title>Showcase</title>
+<style>
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif; background: #f4f6fa; color: #0b2545; }
+  header { background: #0b2545; color: #fff; padding: 14px 16px; font-weight: 800; letter-spacing: .04em; }
+  main { max-width: 480px; margin: 32px auto; padding: 0 16px; }
+  .card { background: #fff; border: 1px solid #dde3ec; border-radius: 14px; padding: 20px; text-align: center; }
+  h1 { font-size: 20px; margin: 8px 0; }
+  p { color: #4a5a70; }
+  button { min-height: 44px; padding: 10px 20px; border: 0; border-radius: 10px; background: #1e9e5a; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+</style>
+</head>
+<body>
+<header>SHOWCASE</header>
+<main>
+  <div class="card">
+    <div style="font-size:40px" aria-hidden="true">📶</div>
+    <h1 id="t">You are offline</h1>
+    <p id="m">Check your internet connection and try again.</p>
+    <button id="b" type="button">Try again</button>
+  </div>
+</main>
+<script>
+  // Shown by the service worker when a page that was never opened is requested without internet (QA finding).
+  (function () {
+    var T = {"en": ["You are offline", "Check your internet connection and try again.", "Try again"], "hi": ["आप ऑफ़लाइन हैं", "अपना इंटरनेट कनेक्शन जाँचें और फिर से कोशिश करें।", "फिर से कोशिश करें"], "gu": ["તમે ઑફલાઇન છો", "તમારું ઇન્ટરનેટ કનેક્શન તપાસો અને ફરી પ્રયાસ કરો.", "ફરી પ્રયાસ કરો"], "mr": ["तुम्ही ऑफलाइन आहात", "तुमचे इंटरनेट कनेक्शन तपासा आणि पुन्हा प्रयत्न करा.", "पुन्हा प्रयत्न करा"], "te": ["మీరు ఆఫ్‌లైన్‌లో ఉన్నారు", "మీ ఇంటర్నెట్ కనెక్షన్‌ను తనిఖీ చేసి మళ్లీ ప్రయత్నించండి.", "మళ్లీ ప్రయత్నించండి"], "bn": ["আপনি অফলাইনে আছেন", "আপনার ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।", "আবার চেষ্টা করুন"], "kn": ["ನೀವು ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿದ್ದೀರಿ", "ನಿಮ್ಮ ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.", "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ"], "or": ["ଆପଣ ଅଫଲାଇନ୍ ଅଛନ୍ତି", "ଆପଣଙ୍କ ଇଣ୍ଟରନେଟ୍ ସଂଯୋଗ ଯାଞ୍ଚ କରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।", "ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ"]};
+    var lang = "en";
+    try { lang = localStorage.getItem("showcase.lang") || "en"; } catch (e) {}
+    var s = T[lang] || T.en;
+    document.documentElement.lang = T[lang] ? lang : "en";
+    document.getElementById("t").textContent = s[0];
+    document.getElementById("m").textContent = s[1];
+    document.getElementById("b").textContent = s[2];
+    document.getElementById("b").onclick = function () { location.reload(); };
+    window.addEventListener("online", function () { location.reload(); });
+  })();
+</script>
+</body>
+</html>

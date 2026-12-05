@@ -3,6 +3,7 @@ import Header from "@/components/Header";
 import TestModeBanner from "@/components/TestModeBanner";
 import SwRegister from "@/components/SwRegister";
 import { I18nProvider } from "@/lib/i18n";
+import { API_URL } from "@/lib/api";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -17,6 +18,10 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, them
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
+      <head>
+        {/* Start the API connection while the page loads (QA: mobile LCP ~3 s). */}
+        <link rel="preconnect" href={new URL(API_URL).origin} crossOrigin="anonymous" />
+      </head>
       <body>
         <I18nProvider>
           <Header />
