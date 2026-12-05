@@ -14,6 +14,7 @@ const CODES: Record<string, MessageKey> = {
   account_disabled: "e_accountDisabled",
   shop_exists: "e_shopExists",
   validation_error: "e_checkInput",
+  not_test_number: "e_notTestNumber",
 };
 
 export function errorKey(e: unknown): MessageKey {

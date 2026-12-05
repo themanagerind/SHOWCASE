@@ -7,7 +7,7 @@ from app.core.config import get_settings
 from app.core.errors import DomainError
 
 _s = get_settings()
-_dev_docs = _s.env != "prod"  # no public API explorer in production
+_dev_docs = _s.env in ("dev", "test")  # no public API explorer on a reachable server (staging/prod)
 app = FastAPI(title="Showcase API", version="0.1.0", docs_url="/docs" if _dev_docs else None,
               redoc_url="/redoc" if _dev_docs else None, openapi_url="/openapi.json" if _dev_docs else None)
 
@@ -104,6 +104,12 @@ def domain_error_handler(_: Request, exc: DomainError) -> JSONResponse:
 @app.get("/health", tags=["meta"])
 def health() -> dict:
     return {"status": "ok"}
+
+
+@app.get("/api/v1/app-info", tags=["meta"])
+def app_info() -> dict:
+    """Public: lets the app show a TEST MODE banner on a staging server."""
+    return {"test_mode": _s.env != "prod" and _s.sms_provider == "test"}
 
 
 app.include_router(api_router)

@@ -6,7 +6,7 @@ from redis.exceptions import WatchError
 
 from app.core import rate_limit
 from app.core.config import Settings
-from app.core.errors import RateLimited, Unauthorized
+from app.core.errors import Forbidden, RateLimited, Unauthorized
 from app.core.phone import normalize_indian_mobile
 from app.core.security import hash_otp
 from app.services.sms import SmsSender
@@ -25,11 +25,15 @@ class OtpService:
     def request(self, raw_phone: str, ip: str) -> str:
         phone = normalize_indian_mobile(raw_phone)
         s = self.settings
+        test_mode = s.sms_provider == "test"
+        if test_mode and phone not in {normalize_indian_mobile(p) for p in s.test_phones}:
+            # Staging: only the owner's listed test numbers can log in (nobody else, no SMS sent).
+            raise Forbidden("This test server only accepts the listed test numbers", code="not_test_number")
         rate_limit.hit(self.redis, "otp_ip", ip, s.otp_send_limit_per_ip_hour, 3600)
         rate_limit.hit(self.redis, "otp_phone_10m", phone, s.otp_send_limit_per_phone_10min, 600)
         rate_limit.hit(self.redis, "otp_phone_day", phone, s.otp_send_limit_per_phone_day, 86400)
 
-        code = "".join(secrets.choice("0123456789") for _ in range(s.otp_length))
+        code = s.test_otp_code if test_mode else "".join(secrets.choice("0123456789") for _ in range(s.otp_length))
         key = self._key(phone)
         pipe = self.redis.pipeline()
         pipe.delete(key)

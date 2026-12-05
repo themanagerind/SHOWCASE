@@ -147,3 +147,11 @@
 - SPEC §4.13 added: people sell their own used items from personal accounts (retailers too, never from the shop), at most 5 active listings each, free.
 - Public profiles without phone number or home address. In-app chat, with "Share my number" and "Request number" (accept/decline). Only the two people in a deal see their chat and numbers. Block and report, a prohibited-items list, and rate limits.
 - Build order: the marketplace becomes step 9; courier moves to step 10 and stays on hold. README gets a short "planned" section. No code yet.
+
+## Test server mode (staging)
+- `ENV=staging` for testers before launch (owner decision; SPEC §12).
+  - No SMS: only the owner's `TEST_PHONES` can log in, with a fixed `TEST_OTP_CODE`. Other numbers are refused. OTP limits still apply.
+  - Mock THE-MANAGER runs alongside (`docker-compose.staging.yml`). Razorpay runs in test mode.
+  - A "TEST MODE" strip shows on every page (translated into all 8 languages).
+- Staging keeps the production rules for secrets, database password and CORS. Production refuses the test login settings.
+- 10 new backend tests (304 total). `.env.example`, README and `docs/SECURITY.md` are updated.

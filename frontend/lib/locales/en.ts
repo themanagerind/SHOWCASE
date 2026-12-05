@@ -337,6 +337,8 @@ const en = {
   starsOf5: "{n} out of 5 stars",
   r_qrAlt: "QR code for your shop link",
   notFound: "Not found.",
+  testModeBanner: "TEST MODE — test server: no real SMS, payments are test payments.",
+  e_notTestNumber: "This test server only accepts the listed test numbers.",
   days: { mon: "Mon", tue: "Tue", wed: "Wed", thu: "Thu", fri: "Fri", sat: "Sat", sun: "Sun" },
 };
 

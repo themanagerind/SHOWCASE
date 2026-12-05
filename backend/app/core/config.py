@@ -8,7 +8,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    env: Literal["dev", "test", "prod"] = "dev"  # anything else ("Prod", "production") refuses to start
+    # staging = a test server for real testers: fixed OTP for listed numbers, mock THE-MANAGER, Razorpay test keys.
+    env: Literal["dev", "test", "staging", "prod"] = "dev"  # anything else ("Prod", "production") refuses to start
     database_url: str = "postgresql+psycopg://showcase:showcase@localhost:5432/showcase"
     redis_url: str = "redis://localhost:6379/0"
 
@@ -39,7 +40,10 @@ class Settings(BaseSettings):
     the_manager_api_key: str = ""
 
     # "console" prints OTPs to the log and is allowed only in dev/test. Production needs a real SMS provider.
+    # "test" sends nothing: only TEST_PHONES may log in, with the fixed TEST_OTP_CODE (dev/test/staging only).
     sms_provider: str = "console"
+    test_phones: list[str] = []  # e.g. ["9123456789", "9000000101"]
+    test_otp_code: str = ""
     max_body_bytes: int = 1_000_000
 
     @field_validator("jwt_secret")
@@ -51,9 +55,18 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _production_must_not_use_dev_settings(self) -> "Settings":
-        if self.env != "prod":
-            return self
         problems = []
+        if self.sms_provider == "test":
+            if not self.test_phones:
+                problems.append("SMS_PROVIDER=test needs TEST_PHONES (the numbers allowed to log in)")
+            if not (self.test_otp_code.isascii() and self.test_otp_code.isdigit()
+                    and len(self.test_otp_code) == self.otp_length):
+                problems.append(f"TEST_OTP_CODE must be {self.otp_length} digits")
+        if self.env in ("dev", "test"):
+            if problems:
+                raise ValueError("Invalid settings: " + "; ".join(problems))
+            return self
+        # staging and prod: a reachable server, so the same strict secrets/CORS rules apply to both.
         if len(self.jwt_secret) < 64:
             problems.append("JWT_SECRET must be at least 64 characters (openssl rand -hex 32)")
         if "showcase:showcase@" in self.database_url or "CHANGE_ME" in self.database_url:
@@ -62,10 +75,15 @@ class Settings(BaseSettings):
             problems.append("SMS_PROVIDER=console would write OTP codes to the log")
         if any("localhost" in o for o in self.cors_origins):
             problems.append("CORS_ORIGINS still points at localhost")
-        if self.the_manager_api_key in ("dev-shared-key",):
-            problems.append("THE_MANAGER_API_KEY is the dev mock key")
+        if self.env == "staging" and self.sms_provider != "test":
+            problems.append("ENV=staging needs SMS_PROVIDER=test (fixed OTP for TEST_PHONES only)")
+        if self.env == "prod":
+            if self.sms_provider == "test" or self.test_phones or self.test_otp_code:
+                problems.append("SMS_PROVIDER=test / TEST_PHONES / TEST_OTP_CODE are not allowed in production")
+            if self.the_manager_api_key in ("dev-shared-key",):
+                problems.append("THE_MANAGER_API_KEY is the dev mock key")
         if problems:
-            raise ValueError("Unsafe production settings: " + "; ".join(problems))
+            raise ValueError(f"Unsafe {'production' if self.env == 'prod' else 'staging'} settings: " + "; ".join(problems))
         return self
 
 

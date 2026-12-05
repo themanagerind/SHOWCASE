@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import Header from "@/components/Header";
+import TestModeBanner from "@/components/TestModeBanner";
 import SwRegister from "@/components/SwRegister";
 import { I18nProvider } from "@/lib/i18n";
 import "./globals.css";
@@ -19,6 +20,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <I18nProvider>
           <Header />
+          <TestModeBanner />
           {children}
           <SwRegister />
         </I18nProvider>

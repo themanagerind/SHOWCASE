@@ -374,6 +374,11 @@ Write automated tests (pytest) for all business rules in the service layer. Do n
 - Never commit secrets (Razorpay keys, JWT secret, DB password, courier/S3 keys). Use `.env` and commit only `.env.example`.
 - One build step = one branch = one PR (e.g., `step-2-products-and-weekly-swap`). Exception: when the Claude Code session is restricted to one branch, each step goes there as separate commits. Use clear commit messages (`feat: ...`, `fix: ...`).
 - After each step, append a 5-line summary to `CHANGELOG.md`.
+- **Test server (`ENV=staging`, owner decision 2026-12-05)**: for testers before launch, services that are not connected yet are mocked.
+  - OTP: no SMS is sent. Only the numbers in `TEST_PHONES` can log in, with the fixed `TEST_OTP_CODE`. Every other number is refused (`not_test_number`). The normal OTP limits (5 wrong tries, single use, rate limits) still apply.
+  - THE-MANAGER: the mock server runs next to the app. Razorpay: the free Test Mode keys (no real money).
+  - Every page shows a "TEST MODE" strip. Staging keeps the production rules for secrets, database password and CORS.
+  - Production (`ENV=prod`) refuses the test login settings and the mock THE-MANAGER key.
 
 ## 13. Working Rules for Claude Code (read every session)
 

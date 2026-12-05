@@ -46,6 +46,13 @@ and lock order, ownership checks on every client-supplied id, LIKE escaping in p
 - **Retailer photos** are any https link (visitors' IPs reach that host); own upload storage later.
 - Dev-only lint packages (`eslint-config-next`) have advisories in their glob dependencies; they are not shipped.
 
+## Test server (staging)
+
+`ENV=staging` is for testers only. With `SMS_PROVIDER=test` no SMS is sent and the fixed `TEST_OTP_CODE` works only for
+`TEST_PHONES`; anyone else is refused, and the usual OTP attempt limits apply. Keep the code and the number list
+private (only in `.env`), use Razorpay **test** keys, and never point a staging server at the production database.
+Production refuses these settings.
+
 ## Production checklist
 
 1. `.env`: `ENV=prod`, `JWT_SECRET=$(openssl rand -hex 32)`, strong `POSTGRES_PASSWORD` and `REDIS_PASSWORD`

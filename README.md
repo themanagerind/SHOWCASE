@@ -16,6 +16,19 @@ cp .env.example .env          # fill in real values (openssl rand -hex 32 for JW
 docker compose up --build     # App: http://localhost:3000  API docs: http://localhost:8001/docs
 ```
 
+## Test server (staging)
+
+For testers before launch: no real SMS (fixed OTP for your listed numbers only), mock THE-MANAGER, Razorpay test
+mode, and a "TEST MODE" strip on every page. In `.env` set `ENV=staging`, `SMS_PROVIDER=test`,
+`TEST_PHONES=["98XXXXXXXX", ...]`, `TEST_OTP_CODE=<6 digits>`, `PUBLIC_API_URL`, `THE_MANAGER_API_KEY` (any value; the mock
+uses the same) and Razorpay **test** keys, plus strong secrets as for production. Then:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.staging.yml up --build -d
+```
+
+Testers log in with a listed number and the fixed code; any other number is refused. Rules: SPEC.md §12.
+
 ## Backend development
 
 ```bash

@@ -1,0 +1,30 @@
+# Test server (ENV=staging): adds the mock THE-MANAGER and points the API/jobs at it.
+#   docker compose -f docker-compose.yml -f docker-compose.staging.yml up --build -d
+# .env must have ENV=staging, SMS_PROVIDER=test, TEST_PHONES, TEST_OTP_CODE and PUBLIC_API_URL (see .env.example).
+services:
+  mock-the-manager:
+    build: ./backend
+    # The mock is not part of the image (.dockerignore); it is mounted only on the test server.
+    volumes: ["./backend/scripts/mock_the_manager.py:/app/scripts/mock_the_manager.py:ro"]
+    environment:
+      MOCK_TM_KEY: ${THE_MANAGER_API_KEY:?set THE_MANAGER_API_KEY}
+    command: uvicorn scripts.mock_the_manager:app --host 0.0.0.0 --port 8000
+    ports: ["127.0.0.1:8000:8000"]  # /dev/shop-now for testing the THE-MANAGER prefill (via the proxy if needed)
+
+  api:
+    environment:
+      THE_MANAGER_BASE_URL: http://mock-the-manager:8000
+    depends_on: [mock-the-manager]
+
+  worker:
+    environment:
+      THE_MANAGER_BASE_URL: http://mock-the-manager:8000
+
+  beat:
+    environment:
+      THE_MANAGER_BASE_URL: http://mock-the-manager:8000
+
+  web:
+    build:
+      args:
+        NEXT_PUBLIC_API_URL: ${PUBLIC_API_URL:?set PUBLIC_API_URL, e.g. https://api.test.showcase.in/api/v1}

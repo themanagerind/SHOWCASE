@@ -108,6 +108,7 @@ textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--line); borde
 .stat { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; }
 .stat .num { font-size: 24px; font-weight: 700; color: var(--navy); }
 .stat .lbl { font-size: 13px; color: var(--muted); }
+.test-mode { background: #7a4a00; color: #fff; text-align: center; font-size: 13px; font-weight: 600; padding: 6px 12px; }
 .banner { border-radius: 10px; padding: 10px 12px; font-size: 14px; }
 .banner.info { background: #eef3fb; color: var(--navy); border-left: 4px solid var(--navy); }
 .banner.warn { background: #fff6e5; color: #7a4a00; border-left: 4px solid #e0a100; }
