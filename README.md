@@ -2,13 +2,22 @@
 
 Online storefront PWA for offline retailers in India. **Read [SPEC.md](SPEC.md) first** — it is the single source of truth.
 
-## Community Marketplace (step 9a built: listings; chat and safety tools next)
+## Community Marketplace (9a listings and 9b WhatsApp contact built; safety tools next)
 
 Besides retailer shops, people buy and sell their own used items from their personal account (at most 5 active
 listings, free, 30 days each). Open it from the card at the bottom of **Nearby** or **Profile** (`/market`).
-Posting needs location permission; buyers pick a distance of 2/5/10/20/30 km (30 km is the maximum) and see only the
-area and an approximate distance, never the address or mobile number. Photos (1–5) are shrunk on the phone and
-re-saved by the server without hidden GPS data. Chat and number sharing (9b) and reports/admin queue (9c) come next.
+
+- **Listing**: title, price, 1–5 photos and condition are required; everything else is optional — category, brand,
+  model, year bought, bill/warranty, fixed or negotiable price, and extras for some categories (mobiles: storage/RAM;
+  cars & bikes: km, fuel, owner; furniture: material; fashion: size).
+- **Location**: posting needs location permission; buyers pick a distance of 2/5/10/20/30 km (30 km is the maximum)
+  and see only the area and an approximate distance, never the address.
+- **Contact**: no in-app chat. A "Chat on WhatsApp" button below the photos opens WhatsApp to the seller's login
+  number with a ready message. The seller can turn it off per listing (on by default). The number is given only when
+  a buyer taps the button (30 a day per person), never in listing, search or profile data.
+- **Photos** are shrunk on the phone and re-saved by the server without hidden GPS data.
+- **Next (9c)**: reports, admin queue and prohibited items.
+
 Full rules: [SPEC.md §4.13](SPEC.md).
 
 ## Run with Docker
