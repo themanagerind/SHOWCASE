@@ -21,13 +21,6 @@ const CODES: Record<string, MessageKey> = {
   photos_count: "mk_photosCount",
   city_required: "mk_cityRequired",
   listing_closed: "mk_notFound",
-  link_not_allowed: "ch_linkNotAllowed",
-  own_listing: "ch_ownListing",
-  chat_blocked: "ch_blocked",
-  request_pending: "ch_requestPendingErr",
-  request_too_soon: "ch_requestTooSoon",
-  number_already_shared: "ch_numberAlready",
-  request_answered: "ch_requestAnswered",
 };
 
 export function errorKey(e: unknown): MessageKey {

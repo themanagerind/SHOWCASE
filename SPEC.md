@@ -208,22 +208,24 @@ Revenue model: SUBSCRIPTION ONLY. No commission. There is NO free plan.
   - `/prefill/start` is limited to 20 attempts per hour per IP (token guessing). `/welcome` without a token goes to the normal login.
   - A resident can always sign up directly with OTP; the account is identified by the mobile number, so a later "Shop Now" opens the same account and only fills empty fields.
 
-### 4.13 Community Marketplace — used items between people (design APPROVED 2026-12-05; built as 9a listings, 9b chat, 9c safety)
+### 4.13 Community Marketplace — used items between people (design APPROVED 2026-12-05; built as 9a listings, 9b WhatsApp contact, 9c safety)
 
 People (not businesses) buy and sell their own used items. Showcase only connects buyer and seller; it never handles payment or delivery.
 
 - **Who can sell**: any OTP-verified user, from their personal account only. A retailer may also sell personal used items from their personal account (owner decision), never from the shop. Every account has at most **5 active listings** at a time (personal use, not a dealer business).
 - **Listing**: title, category, price, condition (like new / good / fair), up to 5 photos, area (locality + city). The exact address is never shown. A listing expires after 30 days; the seller can renew it or mark it "Sold". Free — no fees or paid boosts (owner decision).
-- **Profiles (seller and buyer)**: everyone can see the name, photo, area/city, member since, number of items sold/bought, and rating. **Never shown to anyone**: mobile number, flat/house address, floor, email (DPDP: only what a deal needs).
-- **Talking**: buyer and seller first chat inside the app. Either side can:
-  - share their own number with the other ("Share my number"), or
-  - ask the other for their number ("Request number"), which the other can Accept or Decline.
-- A chat and any shared number are visible **only to those two people**. An admin sees a conversation only when one of them reports it. A number once shown cannot be hidden again, so either side can **Block** the other, which ends the chat and stops new messages and requests.
+- **Profiles (seller and buyer)**: everyone can see the name, photo, area/city, member since, number of items sold/bought, and rating. **Never shown on a profile or listing**: mobile number, flat/house address, floor, email (DPDP: only what a deal needs). The seller's number reaches a buyer only through the WhatsApp button below, which the seller controls.
+- **Talking — WhatsApp, no in-app chat (owner decision 2026-12-05, replaces the earlier in-app chat design)**:
+  - The listing page has a **"Chat on WhatsApp"** button directly below the photos. It opens WhatsApp (`wa.me`) to the seller's **login phone number** with a ready message in the buyer's language: "Hi, I saw your "<title>" (<price>) on Showcase. Is it still available?".
+  - The **seller chooses** per listing: "Show a Chat on WhatsApp button" (default **on**), in the listing form, changeable any time. When off, buyers see "This seller has not shared a WhatsApp contact for this item".
+  - The number is never in listing, search or profile data. The app asks the server for it only when a signed-in buyer taps the button (`POST /market/listings/{id}/whatsapp`), at most **30 a day per person**, so numbers cannot be collected in bulk.
+  - No button on your own listing, or on a sold, expired or removed one.
+  - Showcase keeps no chat messages; what is said on WhatsApp stays between the two people.
 - **Search**: radius search like Discover (PostGIS), category filter, and a "My society only" filter for people whose profile has a society name.
 - **Safety**:
-  - report a listing, chat or user; admin report queue;
+  - report a listing or user; admin report queue;
   - a list of items that may not be listed (weapons, medicines, alcohol, tobacco, stolen or counterfeit goods, live animals);
-  - rate limits on messages and number requests;
+  - rate limit on opening sellers' WhatsApp numbers (30 a day, step 9b);
   - safety tips in the app ("never pay in advance, see the item before paying").
 - After a deal, buyer and seller may rate each other (can come in a later step).
 - Build order: step 9, before courier (owner decision 2026-12-05). Detailed screens and API are planned before coding, per §13.
@@ -236,14 +238,6 @@ People (not businesses) buy and sell their own used items. Showcase only connect
   - The public profile shows the full name as the user saved it, the photo, city, member since, number of items sold/bought and active listings. A user must have a name in their profile before listing.
   - Search sorts by newest by default (also nearest, price low→high, high→low); own listings are not shown in search (they are in "My listings"). SOLD, EXPIRED and REMOVED listings are visible only to the seller.
   - Seller actions: edit (title, description, category, price, condition, photos; not location), renew (+30 days from now, counts toward the 5-active limit), mark Sold, remove. Expired listings stay in "My listings" so they can be renewed.
-- **Chat and number sharing — step 9b (owner decisions 2026-12-05)**:
-  - Only a buyer starts a chat, only on a live listing, never on their own. One chat per buyer per listing (asking again opens the same chat). After the listing is sold, expired or removed, no new chat can start, but existing chats continue so the deal can finish.
-  - Only the buyer and the seller can open a chat (anyone else: "not found"). Messages are text only, 1–1000 characters. **A message containing a web link is refused** (scam protection); phone numbers in text are allowed.
-  - "Share my number" asks for confirmation ("cannot be hidden again"), then shows the number to the other person in that chat only. "Request number": the other person can Accept (their number is shared in that chat) or Decline. One waiting request per person per chat; after a Decline the same person may ask again after 24 hours. A number is never in any other response (inbox, profile, other chats).
-  - **Block** (per person, not per listing): stops messages, number requests and new chats between the two in both directions; numbers already shared stay visible. The blocker can unblock from Profile → Blocked people.
-  - Limits per user: 10 new chats a day, 60 messages an hour, 5 number requests a day.
-  - **Chats are deleted 90 days after their last message** (daily job). From step 9c, a chat under an open report is kept until the report is resolved.
-  - New messages: a "Messages" link with an unread count in the header (checked every 30 s, an open chat every 5 s, paused in hidden tabs). Push notifications come in step 12.
 
 ## 5. Subscription System (Admin-controlled)
 
@@ -328,7 +322,7 @@ app/
 6. Wallets (THE-MANAGER code redemption, points ledger) + booking with points + purchase + retailer reward offers — built as 6a (wallets + code redemption), 6b (bookings), 6c (reward offers)
 7. Expired-retailer limited access behaviour
 8. Ratings, analytics events and dashboard
-9. Community Marketplace for used items between people (§4.13) — 9a listings/search/profile and 9b chat/number sharing/block done; 9c safety (reports, admin queue, prohibited items) next (owner decision 2026-12-05)
+9. Community Marketplace for used items between people (§4.13) — 9a listings/search/profile and 9b WhatsApp contact done; 9c safety (reports, admin queue, prohibited items) next (owner decision 2026-12-05)
 10. Courier integration (abstract service + one provider) — **on hold (owner decision 2026-10-18)**; online orders/delivery are not built until the owner restarts this step
 11. Lead scoring (rule-based first, then ML)
 12. PWA polish, i18n, push notifications

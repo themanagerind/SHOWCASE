@@ -26,6 +26,7 @@ export default function ListingForm({ listingId }: { listingId?: string }) {
   const [ready, setReady] = useState(false);
   const [form, setForm] = useState({ title: "", description: "", category: "", condition: "GOOD", price: "", locality: "" });
   const [photos, setPhotos] = useState<Photo[]>([]);
+  const [showWa, setShowWa] = useState(true); // "Chat on WhatsApp" button with my login number (default on)
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [locState, setLocState] = useState<"idle" | "asking" | "denied">("idle");
   const [uploading, setUploading] = useState(false);
@@ -49,6 +50,7 @@ export default function ListingForm({ listingId }: { listingId?: string }) {
             price: String(l.price_paise / 100), locality: l.locality ?? "",
           });
           setPhotos(l.photo_urls.map((u) => ({ id: idFromUrl(u), src: mediaUrl(u) ?? "" })));
+          setShowWa(l.show_whatsapp);
         }
         setReady(true);
       } catch {
@@ -91,7 +93,7 @@ export default function ListingForm({ listingId }: { listingId?: string }) {
     const body = {
       title: form.title.trim(), description: form.description.trim() || null, category: form.category,
       condition: form.condition, price_paise: price, locality: form.locality.trim() || null,
-      photo_ids: photos.map((p) => p.id), ...(editing ? {} : { lat: coords!.lat, lng: coords!.lng }),
+      photo_ids: photos.map((p) => p.id), show_whatsapp: showWa, ...(editing ? {} : { lat: coords!.lat, lng: coords!.lng }),
     };
     setBusy(true);
     try {
@@ -204,6 +206,15 @@ export default function ListingForm({ listingId }: { listingId?: string }) {
             )}
           </div>
         )}
+
+        <label className="check">
+          <input type="checkbox" checked={showWa} onChange={(e) => setShowWa(e.target.checked)} />
+          <span>
+            {t("mk_showWhatsapp")}
+            <br />
+            <span className="muted">{t("mk_showWhatsappHelp")}</span>
+          </span>
+        </label>
 
         <div className="note">🚫 {t("mk_prohibited")}</div>
         <button className="btn" disabled={busy || uploading || (!editing && !coords)}>

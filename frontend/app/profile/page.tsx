@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { api, isLoggedIn, logout, type Profile, RADIUS_OPTIONS } from "@/lib/api";
-import BlockedPeople from "@/components/BlockedPeople";
 import DeviceSessions from "@/components/DeviceSessions";
 import { PageLoading } from "@/components/LoadError";
 import MarketEntryCard from "@/components/MarketEntryCard";
@@ -109,7 +108,6 @@ function ProfileForm() {
       </form>
       <DeviceSessions />
       <MarketEntryCard />
-      <BlockedPeople />
     </main>
   );
 }

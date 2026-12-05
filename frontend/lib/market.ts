@@ -37,9 +37,14 @@ export type Listing = ListingCard & {
   photo_urls: string[];
   is_mine: boolean;
   seller: Seller;
-  my_chat_id: string | null; // buyer: their chat about this item (step 9b)
-  chat_count: number | null; // seller only: how many people are chatting about it
+  show_whatsapp: boolean; // seller's choice; the number comes only from POST /listings/{id}/whatsapp on a tap
 };
+
+/** wa.me link with a ready message in the buyer's language. */
+export function whatsappLink(number: string, l: Listing, t: (k: MessageKey) => string) {
+  const text = t("mk_waText").replace("{title}", l.title).replace("{price}", priceLabel(l.price_paise, t));
+  return `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
+}
 
 export type MarketSearch = { mode: "radius" | "city" | "none"; city: string | null; items: ListingCard[]; has_more: boolean };
 

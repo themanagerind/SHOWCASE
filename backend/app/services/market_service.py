@@ -14,7 +14,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from sqlalchemy import Float, and_, cast, delete, func, select
 from sqlalchemy.orm import Session
 
-from app.core import clock
+from app.core import clock, rate_limit
 from app.core.errors import Conflict, DomainError, NotFound
 from app.models import Customer, MarketListing, MarketPhoto, User
 from app.models.enums import MarketCondition, MarketListingStatus, MarketPhotoPurpose
@@ -185,7 +185,7 @@ def create_listing(db: Session, user: User, data: dict) -> MarketListing:
         category=data["category"], price_paise=data["price_paise"], condition=MarketCondition(data["condition"]),
         location=rounded_point(data["lat"], data["lng"]), locality=_clean_text(data.get("locality"), 80), city=city,
         society_name=customer.society_name, expires_at=clock.now() + timedelta(days=LISTING_DAYS),
-        created_at=clock.now(),
+        show_whatsapp=data.get("show_whatsapp", True), created_at=clock.now(),
     )
     db.add(listing)
     db.flush()
@@ -216,7 +216,7 @@ def update_listing(db: Session, user: User, listing_id: uuid.UUID, data: dict) -
         listing.description = _clean_text(data["description"], 2000)
     if "locality" in data:
         listing.locality = _clean_text(data["locality"], 80)
-    for field in ("category", "price_paise"):
+    for field in ("category", "price_paise", "show_whatsapp"):
         if field in data:
             setattr(listing, field, data[field])
     if "condition" in data:
@@ -272,6 +272,24 @@ def get_listing(db: Session, viewer: User, listing_id: uuid.UUID) -> MarketListi
         if seller_user_id != viewer.id:
             raise NotFound("Listing not found")
     return listing
+
+
+WHATSAPP_PER_DAY = 30  # sellers' numbers one person can open a day, so numbers cannot be collected in bulk
+
+
+def whatsapp_number(db: Session, redis, viewer: User, listing_id: uuid.UUID) -> str:
+    """The seller's login number, digits only for wa.me, given only on a tap (never in listing data).
+    Live listings whose seller turned the button on; not for your own listing."""
+    listing = get_listing(db, viewer, listing_id)
+    if not is_live(listing) or not listing.show_whatsapp:
+        raise NotFound("Listing not found")
+    seller = db.get(Customer, listing.seller_customer_id)
+    if seller.user_id == viewer.id:
+        raise DomainError("This is your own listing", code="own_listing")
+    rate_limit.hit(redis, "market_whatsapp", str(viewer.id), WHATSAPP_PER_DAY, 86400)
+    phone = db.scalar(select(User.phone).where(User.id == seller.user_id))
+    digits = "".join(ch for ch in phone if ch.isdigit())
+    return "91" + digits if len(digits) == 10 else digits
 
 
 def distance_m(db: Session, listing: MarketListing, lat: float | None, lng: float | None) -> float | None:

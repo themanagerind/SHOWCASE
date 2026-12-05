@@ -1,5 +1,5 @@
 from app.db.session import SessionLocal
-from app.services import analytics_service, booking_service, market_chat_service, market_service, subscription_service, wallet_service
+from app.services import analytics_service, booking_service, market_service, subscription_service, wallet_service
 from app.services.the_manager import get_the_manager_client
 from app.workers.celery_app import celery_app
 
@@ -33,10 +33,3 @@ def purge_old_events() -> dict:
 def delete_orphan_market_photos() -> dict:
     with SessionLocal() as db:
         return {"deleted": market_service.delete_orphan_photos(db)}
-
-
-@celery_app.task(name="market.delete_old_chats")
-def delete_old_market_chats() -> dict:
-    """SPEC 4.13 (9b): chats are deleted 90 days after their last message."""
-    with SessionLocal() as db:
-        return {"deleted": market_chat_service.delete_old_chats(db)}

@@ -34,6 +34,7 @@ class ListingIn(BaseModel):
     locality: str | None = Field(default=None, max_length=80)
     city: str | None = Field(default=None, max_length=80)
     photo_ids: list[uuid.UUID] = Field(min_length=1, max_length=ms.MAX_PHOTOS)
+    show_whatsapp: bool = True  # seller's choice: "Chat on WhatsApp" button with their login number
 
 
 class ListingUpdate(BaseModel):
@@ -44,6 +45,7 @@ class ListingUpdate(BaseModel):
     condition: Condition | None = None
     locality: str | None = Field(default=None, max_length=80)
     photo_ids: list[uuid.UUID] | None = Field(default=None, min_length=1, max_length=ms.MAX_PHOTOS)
+    show_whatsapp: bool | None = None
 
 
 class SellerOut(BaseModel):
@@ -74,8 +76,11 @@ class ListingOut(ListingCardOut):
     photo_urls: list[str]
     is_mine: bool
     seller: SellerOut
-    my_chat_id: str | None = None  # buyer: their chat about this listing, if any (step 9b)
-    chat_count: int | None = None  # seller only: how many people are chatting about it
+    show_whatsapp: bool  # the number itself is never here: POST /listings/{id}/whatsapp on a tap
+
+
+class WhatsAppOut(BaseModel):
+    number: str  # digits with country code, for https://wa.me/<number>
 
 
 class SearchOut(BaseModel):
@@ -133,12 +138,8 @@ def _detail(db: Session, l: MarketListing, user: User, lat: float | None = None,
     seller = ms.seller_card(db, l.seller_customer_id)
     mine = seller["id"] == ms.market_me(db, user)["customer_id"]
     card = _card(l, pids, None if mine else ms.distance_m(db, l, lat, lng))
-    from app.services import market_chat_service as cs
-
-    chat_id = None if mine else cs.my_chat_for(db, user, l.id)
     return ListingOut(**card.model_dump(), description=l.description, photo_urls=[ms.photo_url(p) for p in pids],
-                      is_mine=mine, seller=SellerOut(**seller), my_chat_id=str(chat_id) if chat_id else None,
-                      chat_count=cs.chat_count(db, l.id) if mine else None)
+                      is_mine=mine, seller=SellerOut(**seller), show_whatsapp=l.show_whatsapp)
 
 
 @router.post("/photos", response_model=PhotoOut, status_code=201)
@@ -216,6 +217,13 @@ def edit(listing_id: uuid.UUID, body: ListingUpdate, user: User = Depends(get_cu
     data = {k: v for k, v in body.model_dump(exclude_unset=True).items()
             if v is not None or k in ("description", "locality")}
     return _detail(db, ms.update_listing(db, user, listing_id, data), user)
+
+
+@router.post("/listings/{listing_id}/whatsapp", response_model=WhatsAppOut)
+def whatsapp(listing_id: uuid.UUID, user: User = Depends(get_current_user), db: Session = Depends(get_db),
+             redis: Redis = Depends(get_redis)):
+    """The seller's number, only when a buyer taps "Chat on WhatsApp" (30 a day per person)."""
+    return WhatsAppOut(number=ms.whatsapp_number(db, redis, user, listing_id))
 
 
 @router.post("/listings/{listing_id}/renew", response_model=ListingOut)

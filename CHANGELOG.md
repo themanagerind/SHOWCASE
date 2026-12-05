@@ -179,9 +179,9 @@
 - Manifest: `id`, separate `any` and `maskable` icons (new padded maskable icons), phone and desktop screenshots. Preconnect to the API origin.
 - Re-tested locally: API 99/99, UI 82/82, PWA 60/61 (the SW update check passes through the proxy), security 73/74 (CSP on API JSON is info only), load test zero 5xx, axe clean.
 
-## Step 9b — Marketplace chat, number sharing, block
-- Buyer starts one chat per listing (live listings only; existing chats continue after sold/expired); messages 1–1000 chars, links refused (`link_not_allowed`), phone numbers allowed; inbox, unread counts, 5 s polling in an open chat and a 30 s header badge (paused in hidden tabs).
-- Phone stays hidden until "Share my number" (confirm: cannot be hidden again) or an accepted request; shown only in that chat as a `tel:` link; one pending request per person, re-ask 24 h after a decline.
-- Block per person, both directions (no messages, requests or new chats; numbers already shared stay visible); Profile → Blocked people with Unblock; seller sees "N people are chatting".
-- Migration `0013` (chats, messages that cannot be edited by DB trigger, number shares/requests with one-pending index, blocks); limits 10 new chats/day, 60 messages/hour, 5 requests/day; nightly job deletes chats 90 days after the last message; 54 UI strings in 8 languages.
-- 34 new tests (367 total); also reserved the slugs `screenshots`, `robots`, `sitemap`, `not-found` (fixes a failing route test from the QA PWA/SEO fixes).
+## Step 9b — Marketplace "Chat on WhatsApp" (replaces the in-app chat)
+- Owner decision: no in-app chat. The in-app chat, number sharing and block from commit 78b6643 are removed (never deployed; its migration is replaced by a new `0013`).
+- Listing page: "Chat on WhatsApp" button right below the photos; opens `wa.me` to the seller's login number with a ready message in the buyer's language. Not shown on your own, sold, expired or removed listings.
+- Seller choice per listing, "Show a Chat on WhatsApp button" (default on), in the listing form; migration `0013` adds `market_listings.show_whatsapp`.
+- The number is never in listing/search/profile data: `POST /market/listings/{id}/whatsapp` gives it only on a tap, 30 a day per person; marketplace card text no longer says the number stays private; 5 new strings in 8 languages.
+- 5 new tests (338 total); also reserved the slugs `screenshots`, `robots`, `sitemap`, `not-found` (fixes a failing route test from the QA PWA/SEO fixes).
