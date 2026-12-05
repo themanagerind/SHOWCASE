@@ -214,6 +214,12 @@ People (not businesses) buy and sell their own used items. Showcase only connect
 
 - **Who can sell**: any OTP-verified user, from their personal account only. A retailer may also sell personal used items from their personal account (owner decision), never from the shop. Every account has at most **5 active listings** at a time (personal use, not a dealer business).
 - **Listing**: title, category, price, condition (like new / good / fair), up to 5 photos, area (locality + city). The exact address is never shown. A listing expires after 30 days; the seller can renew it or mark it "Sold". Free — no fees or paid boosts (owner decision).
+- **Listing details (owner decision 2026-12-05)**: **required** — title, price, 1–5 photos, condition. **Everything else is optional**, including category (not chosen = "Other"):
+  - brand (≤ 40 chars), model (≤ 60), year bought (this year back to 30 years), bill available? (yes/no; a bill is never required), warranty left? (yes/no), fixed price or negotiable;
+  - extra fields only for some categories — Mobiles & tablets: storage (8 GB–1 TB), RAM (1–16 GB); Cars & bikes: kilometres driven (0–10,00,000), fuel (petrol/diesel/CNG/electric), owner (1st/2nd/3rd or more); Furniture: material (wood/metal/plastic/other); Fashion: size (≤ 20 chars);
+  - a field of another category or a wrong value is refused (never cut or guessed); changing the category clears the old category's extras;
+  - buyers see a "Details" box with only the filled fields, and "Negotiable"/"Fixed price" next to the price; search also matches brand and model;
+  - seller location stays as before: area + city + approximate distance only.
 - **Profiles (seller and buyer)**: everyone can see the name, photo, area/city, member since, number of items sold/bought, and rating. **Never shown on a profile or listing**: mobile number, flat/house address, floor, email (DPDP: only what a deal needs). The seller's number reaches a buyer only through the WhatsApp button below, which the seller controls.
 - **Talking — WhatsApp, no in-app chat (owner decision 2026-12-05, replaces the earlier in-app chat design)**:
   - The listing page has a **"Chat on WhatsApp"** button directly below the photos. It opens WhatsApp (`wa.me`) to the seller's **login phone number** with a ready message in the buyer's language: "Hi, I saw your "<title>" (<price>) on Showcase. Is it still available?".

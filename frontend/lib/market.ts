@@ -38,7 +38,29 @@ export type Listing = ListingCard & {
   is_mine: boolean;
   seller: Seller;
   show_whatsapp: boolean; // seller's choice; the number comes only from POST /listings/{id}/whatsapp on a tap
+  brand: string | null;
+  model: string | null;
+  purchase_year: number | null;
+  has_bill: boolean | null;
+  has_warranty: boolean | null;
+  price_negotiable: boolean | null; // null = not said
+  details: ListingDetails;
 };
+
+/** Category extras (all optional); the server checks the same lists (market_service.DETAIL_FIELDS). */
+export type ListingDetails = {
+  storage_gb?: number; ram_gb?: number; // mobiles
+  km_driven?: number; fuel?: string; owner?: number; // vehicles
+  material?: string; // furniture
+  size?: string; // fashion
+};
+export const STORAGE_GB = [8, 16, 32, 64, 128, 256, 512, 1024] as const;
+export const RAM_GB = [1, 2, 3, 4, 6, 8, 12, 16] as const;
+export const FUELS = ["PETROL", "DIESEL", "CNG", "ELECTRIC"] as const;
+export const OWNERS = [1, 2, 3] as const; // 3 = third owner or more
+export const MATERIALS = ["WOOD", "METAL", "PLASTIC", "OTHER"] as const;
+export const YEARS_BACK = 30;
+export const gbLabel = (gb: number) => (gb >= 1024 ? `${gb / 1024} TB` : `${gb} GB`);
 
 /** wa.me link with a ready message in the buyer's language. */
 export function whatsappLink(number: string, l: Listing, t: (k: MessageKey) => string) {

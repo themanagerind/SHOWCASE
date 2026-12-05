@@ -11,7 +11,7 @@ from datetime import datetime, timedelta
 from geoalchemy2 import Geography
 from geoalchemy2.elements import WKTElement
 from PIL import Image, ImageOps, UnidentifiedImageError
-from sqlalchemy import Float, and_, cast, delete, func, select
+from sqlalchemy import Float, and_, cast, delete, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core import clock, rate_limit
@@ -168,6 +168,82 @@ def _clean_text(value: str | None, max_len: int) -> str | None:
     return value[:max_len] or None
 
 
+# ---------- optional details (owner decision 2026-12-05) ----------
+YEARS_BACK = 30  # purchase year: this year back to 30 years ago
+_FUEL = {"PETROL", "DIESEL", "CNG", "ELECTRIC"}
+_MATERIAL = {"WOOD", "METAL", "PLASTIC", "OTHER"}
+STORAGE_GB = (8, 16, 32, 64, 128, 256, 512, 1024)
+RAM_GB = (1, 2, 3, 4, 6, 8, 12, 16)
+
+
+def _one_of(allowed):
+    def check(v):
+        return v if v in allowed and not isinstance(v, bool) else None
+    return check
+
+
+def _int_range(lo: int, hi: int):
+    def check(v):
+        return v if isinstance(v, int) and not isinstance(v, bool) and lo <= v <= hi else None
+    return check
+
+
+def _short_text(max_len: int):
+    def check(v):
+        if not isinstance(v, str):
+            return None
+        text = " ".join(v.split())
+        return text if 0 < len(text) <= max_len else None  # too long is refused, never cut
+    return check
+
+
+# Category → allowed extra fields and their checks. Other categories take no extras.
+DETAIL_FIELDS: dict[str, dict] = {
+    "mobiles": {"storage_gb": _one_of(set(STORAGE_GB)), "ram_gb": _one_of(set(RAM_GB))},
+    "vehicles": {"km_driven": _int_range(0, 1_000_000), "fuel": _one_of(_FUEL), "owner": _one_of({1, 2, 3})},
+    "furniture": {"material": _one_of(_MATERIAL)},
+    "fashion": {"size": _short_text(20)},
+}
+
+
+def clean_details(category: str, details: dict | None) -> dict:
+    """Keep only fields that belong to the category, each checked; empty values are dropped.
+    A field from another category or a bad value is refused, so nothing odd is shown to buyers."""
+    allowed = DETAIL_FIELDS.get(category, {})
+    out = {}
+    for key, value in (details or {}).items():
+        if value is None or value == "":
+            continue
+        check = allowed.get(key)
+        if check is None:
+            raise DomainError(f"'{key}' does not apply to this category", code="validation_error")
+        good = check(value)
+        if good is None:
+            raise DomainError(f"Invalid value for '{key}'", code="validation_error")
+        out[key] = good
+    return out
+
+
+def _check_year(year: int | None) -> int | None:
+    if year is None:
+        return None
+    this_year = clock.now().year
+    if not this_year - YEARS_BACK <= year <= this_year:
+        raise DomainError("Purchase year is out of range", code="validation_error")
+    return year
+
+
+def _apply_optional(listing: MarketListing, data: dict) -> None:
+    for field, max_len in (("brand", 40), ("model", 60)):
+        if field in data:
+            setattr(listing, field, _clean_text(data[field], max_len))
+    if "purchase_year" in data:
+        listing.purchase_year = _check_year(data["purchase_year"])
+    for field in ("has_bill", "has_warranty", "price_negotiable"):
+        if field in data:
+            setattr(listing, field, data[field])
+
+
 def create_listing(db: Session, user: User, data: dict) -> MarketListing:
     if not (user.name or "").strip():
         raise DomainError("Add your name in your profile before listing", code="name_required")
@@ -182,11 +258,14 @@ def create_listing(db: Session, user: User, data: dict) -> MarketListing:
         raise DomainError("Title is too short", code="validation_error")
     listing = MarketListing(
         seller_customer_id=customer.id, title=title, description=_clean_text(data.get("description"), 2000),
-        category=data["category"], price_paise=data["price_paise"], condition=MarketCondition(data["condition"]),
+        category=data.get("category") or "other", price_paise=data["price_paise"],
+        condition=MarketCondition(data["condition"]),
         location=rounded_point(data["lat"], data["lng"]), locality=_clean_text(data.get("locality"), 80), city=city,
         society_name=customer.society_name, expires_at=clock.now() + timedelta(days=LISTING_DAYS),
         show_whatsapp=data.get("show_whatsapp", True), created_at=clock.now(),
     )
+    _apply_optional(listing, data)
+    listing.details = clean_details(listing.category, data.get("details"))
     db.add(listing)
     db.flush()
     _attach_photos(db, user, listing, data["photo_ids"])
@@ -216,9 +295,16 @@ def update_listing(db: Session, user: User, listing_id: uuid.UUID, data: dict) -
         listing.description = _clean_text(data["description"], 2000)
     if "locality" in data:
         listing.locality = _clean_text(data["locality"], 80)
-    for field in ("category", "price_paise", "show_whatsapp"):
+    for field in ("price_paise", "show_whatsapp"):
         if field in data:
             setattr(listing, field, data[field])
+    _apply_optional(listing, data)
+    if "category" in data and data["category"] != listing.category:
+        listing.category = data["category"] or "other"
+        if "details" not in data:  # extras of the old category no longer apply
+            listing.details = {}
+    if "details" in data:
+        listing.details = clean_details(listing.category, data["details"])
     if "condition" in data:
         listing.condition = MarketCondition(data["condition"])
     if "photo_ids" in data:
@@ -372,7 +458,10 @@ def search(db: Session, viewer: User, q: SearchQuery) -> SearchResult:
     if q.q:
         term = " ".join(q.q.split())[:60]
         if term:
-            stmt = stmt.where(MarketListing.title.ilike(f"%{_like_escape(term)}%", escape="\\"))
+            like = f"%{_like_escape(term)}%"
+            stmt = stmt.where(or_(MarketListing.title.ilike(like, escape="\\"),
+                                  MarketListing.brand.ilike(like, escape="\\"),
+                                  MarketListing.model.ilike(like, escape="\\")))
     if q.min_price_paise is not None:
         stmt = stmt.where(MarketListing.price_paise >= q.min_price_paise)
     if q.max_price_paise is not None:

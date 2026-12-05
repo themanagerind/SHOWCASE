@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Query, Request, Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StrictInt, StrictStr
 from redis import Redis
 from sqlalchemy.orm import Session
 
@@ -23,10 +23,22 @@ Category = Literal[MARKET_CATEGORIES]  # type: ignore[valid-type]
 Condition = Literal["LIKE_NEW", "GOOD", "FAIR"]
 
 
-class ListingIn(BaseModel):
+class ListingExtras(BaseModel):
+    """Optional details (owner decision 2026-12-05). Category extras are checked in market_service.clean_details."""
+    brand: str | None = Field(default=None, max_length=40)
+    model: str | None = Field(default=None, max_length=60)
+    purchase_year: int | None = None
+    has_bill: bool | None = None
+    has_warranty: bool | None = None
+    price_negotiable: bool | None = None
+    details: dict[str, StrictStr | StrictInt | None] | None = None
+
+
+class ListingIn(ListingExtras):
+    # Required: title, price, photos, condition. Category is optional ("other" when not chosen).
     title: str = Field(min_length=3, max_length=80)
     description: str | None = Field(default=None, max_length=2000)
-    category: Category
+    category: Category | None = None
     price_paise: int = Field(ge=0, le=MAX_PRICE_PAISE)
     condition: Condition
     lat: float = Field(ge=-90, le=90)
@@ -37,7 +49,7 @@ class ListingIn(BaseModel):
     show_whatsapp: bool = True  # seller's choice: "Chat on WhatsApp" button with their login number
 
 
-class ListingUpdate(BaseModel):
+class ListingUpdate(ListingExtras):
     title: str | None = Field(default=None, min_length=3, max_length=80)
     description: str | None = Field(default=None, max_length=2000)
     category: Category | None = None
@@ -77,6 +89,13 @@ class ListingOut(ListingCardOut):
     is_mine: bool
     seller: SellerOut
     show_whatsapp: bool  # the number itself is never here: POST /listings/{id}/whatsapp on a tap
+    brand: str | None
+    model: str | None
+    purchase_year: int | None
+    has_bill: bool | None
+    has_warranty: bool | None
+    price_negotiable: bool | None
+    details: dict[str, str | int]
 
 
 class WhatsAppOut(BaseModel):
@@ -139,7 +158,9 @@ def _detail(db: Session, l: MarketListing, user: User, lat: float | None = None,
     mine = seller["id"] == ms.market_me(db, user)["customer_id"]
     card = _card(l, pids, None if mine else ms.distance_m(db, l, lat, lng))
     return ListingOut(**card.model_dump(), description=l.description, photo_urls=[ms.photo_url(p) for p in pids],
-                      is_mine=mine, seller=SellerOut(**seller), show_whatsapp=l.show_whatsapp)
+                      is_mine=mine, seller=SellerOut(**seller), show_whatsapp=l.show_whatsapp, brand=l.brand,
+                      model=l.model, purchase_year=l.purchase_year, has_bill=l.has_bill, has_warranty=l.has_warranty,
+                      price_negotiable=l.price_negotiable, details=l.details or {})
 
 
 @router.post("/photos", response_model=PhotoOut, status_code=201)
@@ -211,11 +232,15 @@ def detail(listing_id: uuid.UUID, lat: float | None = Query(default=None, ge=-90
     return _detail(db, ms.get_listing(db, user, listing_id), user, lat, lng)
 
 
+CLEARABLE = ("description", "locality", "brand", "model", "purchase_year", "has_bill", "has_warranty",
+             "price_negotiable", "details")  # sending null clears these on edit
+
+
 @router.patch("/listings/{listing_id}", response_model=ListingOut)
 def edit(listing_id: uuid.UUID, body: ListingUpdate, user: User = Depends(get_current_user),
          db: Session = Depends(get_db)):
     data = {k: v for k, v in body.model_dump(exclude_unset=True).items()
-            if v is not None or k in ("description", "locality")}
+            if v is not None or k in CLEARABLE}
     return _detail(db, ms.update_listing(db, user, listing_id, data), user)
 
 

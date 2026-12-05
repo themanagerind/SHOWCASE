@@ -185,3 +185,10 @@
 - Seller choice per listing, "Show a Chat on WhatsApp button" (default on), in the listing form; migration `0013` adds `market_listings.show_whatsapp`.
 - The number is never in listing/search/profile data: `POST /market/listings/{id}/whatsapp` gives it only on a tap, 30 a day per person; marketplace card text no longer says the number stays private; 5 new strings in 8 languages.
 - 5 new tests (338 total); also reserved the slugs `screenshots`, `robots`, `sitemap`, `not-found` (fixes a failing route test from the QA PWA/SEO fixes).
+
+## Step 9b+ — Marketplace listing details (owner decision)
+- Required: title, price, 1–5 photos, condition (the form now makes the seller pick a condition). Everything else optional, including category ("Other" when not chosen).
+- New optional fields: brand, model, year bought (last 30 years), bill?, warranty?, fixed/negotiable price; category extras — mobiles storage/RAM, cars & bikes km/fuel/owner, furniture material, fashion size.
+- Server checks every extra against its category (wrong field or value refused, never cut); a category change clears old extras; migration `0014` adds the columns, a JSONB `details` and DB checks.
+- Listing page: "Details" box with only the filled fields, "Negotiable"/"Fixed price" next to the price; search matches brand and model; location unchanged (area + approx. distance).
+- 20 new tests (358 total); 33 new strings in 8 languages; browser-checked at 360 px (form, buyer view, edit).

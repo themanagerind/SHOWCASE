@@ -14,6 +14,7 @@ from sqlalchemy import (
     SmallInteger,
     String,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Model
@@ -28,6 +29,8 @@ class MarketListing(Model):
     __table_args__ = (
         CheckConstraint(f"price_paise >= 0 AND price_paise <= {MAX_PRICE_PAISE}", name="price_range"),
         CheckConstraint("category IN (" + ", ".join(f"'{c}'" for c in MARKET_CATEGORIES) + ")", name="category_known"),
+        CheckConstraint("purchase_year IS NULL OR purchase_year BETWEEN 1950 AND 2100", name="purchase_year_range"),
+        CheckConstraint("jsonb_typeof(details) = 'object'", name="details_object"),
         Index("ix_market_listings_location", "location", postgresql_using="gist"),
         Index("ix_market_listings_seller_status", "seller_customer_id", "status"),
         Index("ix_market_listings_status_expires", "status", "expires_at"),
@@ -53,6 +56,15 @@ class MarketListing(Model):
     removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Seller's choice: show a "Chat on WhatsApp" button (opens their login number). Step 9b, owner decision.
     show_whatsapp: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    # Optional details (owner decision 2026-12-05): only title, price, photos and condition are required.
+    brand: Mapped[str | None] = mapped_column(String(40))
+    model: Mapped[str | None] = mapped_column(String(60))
+    purchase_year: Mapped[int | None] = mapped_column(SmallInteger)
+    has_bill: Mapped[bool | None] = mapped_column(Boolean)
+    has_warranty: Mapped[bool | None] = mapped_column(Boolean)
+    price_negotiable: Mapped[bool | None] = mapped_column(Boolean)  # None = not said, False = fixed price
+    # Category-specific extras, checked by market_service.clean_details (e.g. mobiles: storage_gb, ram_gb).
+    details: Mapped[dict] = mapped_column(JSONB, default=dict, server_default="{}")
 
 
 class MarketPhoto(Model):
