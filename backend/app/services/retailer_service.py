@@ -15,6 +15,7 @@ RESERVED_SLUGS = {
     "welcome", "retailer", "favourites", "profile", "offline", "manifest", "sw", "icon", "icons", "events",
     "me", "api", "admin", "app", "login", "logout", "signup", "auth", "settings", "shops", "shop", "retailers",
     "discover", "search", "credits", "wallet", "bookings", "orders", "help", "market", "about", "terms", "privacy", "static", "_next",
+    "screenshots", "robots", "sitemap", "not-found",
 }
 
 

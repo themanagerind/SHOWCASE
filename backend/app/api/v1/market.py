@@ -74,6 +74,8 @@ class ListingOut(ListingCardOut):
     photo_urls: list[str]
     is_mine: bool
     seller: SellerOut
+    my_chat_id: str | None = None  # buyer: their chat about this listing, if any (step 9b)
+    chat_count: int | None = None  # seller only: how many people are chatting about it
 
 
 class SearchOut(BaseModel):
@@ -131,8 +133,12 @@ def _detail(db: Session, l: MarketListing, user: User, lat: float | None = None,
     seller = ms.seller_card(db, l.seller_customer_id)
     mine = seller["id"] == ms.market_me(db, user)["customer_id"]
     card = _card(l, pids, None if mine else ms.distance_m(db, l, lat, lng))
+    from app.services import market_chat_service as cs
+
+    chat_id = None if mine else cs.my_chat_for(db, user, l.id)
     return ListingOut(**card.model_dump(), description=l.description, photo_urls=[ms.photo_url(p) for p in pids],
-                      is_mine=mine, seller=SellerOut(**seller))
+                      is_mine=mine, seller=SellerOut(**seller), my_chat_id=str(chat_id) if chat_id else None,
+                      chat_count=cs.chat_count(db, l.id) if mine else None)
 
 
 @router.post("/photos", response_model=PhotoOut, status_code=201)

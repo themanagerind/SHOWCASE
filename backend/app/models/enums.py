@@ -162,6 +162,20 @@ class MarketPhotoPurpose(enum.StrEnum):
     AVATAR = "AVATAR"
 
 
+class MarketMessageKind(enum.StrEnum):
+    TEXT = "TEXT"
+    NUMBER_SHARED = "NUMBER_SHARED"
+    NUMBER_REQUESTED = "NUMBER_REQUESTED"
+    REQUEST_ACCEPTED = "REQUEST_ACCEPTED"
+    REQUEST_DECLINED = "REQUEST_DECLINED"
+
+
+class NumberRequestStatus(enum.StrEnum):
+    PENDING = "PENDING"
+    ACCEPTED = "ACCEPTED"
+    DECLINED = "DECLINED"
+
+
 MARKET_CATEGORIES = (
     "mobiles", "electronics", "furniture", "home_kitchen", "books", "kids", "sports", "fashion", "bicycles",
     "vehicles", "other",

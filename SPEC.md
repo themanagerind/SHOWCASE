@@ -236,6 +236,14 @@ People (not businesses) buy and sell their own used items. Showcase only connect
   - The public profile shows the full name as the user saved it, the photo, city, member since, number of items sold/bought and active listings. A user must have a name in their profile before listing.
   - Search sorts by newest by default (also nearest, price low→high, high→low); own listings are not shown in search (they are in "My listings"). SOLD, EXPIRED and REMOVED listings are visible only to the seller.
   - Seller actions: edit (title, description, category, price, condition, photos; not location), renew (+30 days from now, counts toward the 5-active limit), mark Sold, remove. Expired listings stay in "My listings" so they can be renewed.
+- **Chat and number sharing — step 9b (owner decisions 2026-12-05)**:
+  - Only a buyer starts a chat, only on a live listing, never on their own. One chat per buyer per listing (asking again opens the same chat). After the listing is sold, expired or removed, no new chat can start, but existing chats continue so the deal can finish.
+  - Only the buyer and the seller can open a chat (anyone else: "not found"). Messages are text only, 1–1000 characters. **A message containing a web link is refused** (scam protection); phone numbers in text are allowed.
+  - "Share my number" asks for confirmation ("cannot be hidden again"), then shows the number to the other person in that chat only. "Request number": the other person can Accept (their number is shared in that chat) or Decline. One waiting request per person per chat; after a Decline the same person may ask again after 24 hours. A number is never in any other response (inbox, profile, other chats).
+  - **Block** (per person, not per listing): stops messages, number requests and new chats between the two in both directions; numbers already shared stay visible. The blocker can unblock from Profile → Blocked people.
+  - Limits per user: 10 new chats a day, 60 messages an hour, 5 number requests a day.
+  - **Chats are deleted 90 days after their last message** (daily job). From step 9c, a chat under an open report is kept until the report is resolved.
+  - New messages: a "Messages" link with an unread count in the header (checked every 30 s, an open chat every 5 s, paused in hidden tabs). Push notifications come in step 12.
 
 ## 5. Subscription System (Admin-controlled)
 
@@ -320,7 +328,7 @@ app/
 6. Wallets (THE-MANAGER code redemption, points ledger) + booking with points + purchase + retailer reward offers — built as 6a (wallets + code redemption), 6b (bookings), 6c (reward offers)
 7. Expired-retailer limited access behaviour
 8. Ratings, analytics events and dashboard
-9. Community Marketplace for used items between people (§4.13) — 9a listings/search/profile done; 9b chat, 9c safety next (owner decision 2026-12-05)
+9. Community Marketplace for used items between people (§4.13) — 9a listings/search/profile and 9b chat/number sharing/block done; 9c safety (reports, admin queue, prohibited items) next (owner decision 2026-12-05)
 10. Courier integration (abstract service + one provider) — **on hold (owner decision 2026-10-18)**; online orders/delivery are not built until the owner restarts this step
 11. Lead scoring (rule-based first, then ML)
 12. PWA polish, i18n, push notifications

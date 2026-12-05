@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { PageLoading } from "@/components/LoadError";
 import Avatar from "@/components/MarketAvatar";
 import { api, ApiError, isLoggedIn } from "@/lib/api";
 import { errorKey } from "@/lib/errors";
 import { useI18n } from "@/lib/i18n";
 import { catKey, condKey, getPosition, kmLabel, type Listing, mediaUrl, priceLabel } from "@/lib/market";
+import { looksLikeLink, MAX_MESSAGE, startChat } from "@/lib/marketChat";
 
 export default function ListingPage() {
   const { t } = useI18n();
@@ -19,6 +20,7 @@ export default function ListingPage() {
   const [gone, setGone] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [first, setFirst] = useState<string | null>(null); // first message, once "Chat with seller" is tapped
 
   const load = useCallback(async (coords: { lat: number; lng: number } | null) => {
     const qs = coords ? `?lat=${coords.lat}&lng=${coords.lng}` : "";
@@ -52,6 +54,22 @@ export default function ListingPage() {
     } catch (e) {
       setMsg(t(errorKey(e)));
     } finally {
+      setBusy(false);
+    }
+  }
+
+  async function startTalking(e: FormEvent) {
+    e.preventDefault();
+    const text = (first ?? "").trim();
+    if (!text || busy) return;
+    if (looksLikeLink(text)) { setMsg(t("ch_linkNotAllowed")); return; }
+    setBusy(true);
+    setMsg(null);
+    try {
+      const c = await startChat(id, text);
+      router.push(`/market/chats/${c.id}`);
+    } catch (err) {
+      setMsg(err instanceof ApiError && err.code === "name_required" ? t("ch_nameFirst") : t(errorKey(err)));
       setBusy(false);
     }
   }
@@ -92,6 +110,11 @@ export default function ListingPage() {
           {l.status !== "SOLD" && <Link className="btn secondary" href={`/market/${l.id}/edit`}>{t("mk_edit")}</Link>}
           {l.status !== "SOLD" && <button className="btn secondary" disabled={busy} onClick={() => act("renew")}>{t("mk_renew")}</button>}
           {l.status === "ACTIVE" && <button className="btn" disabled={busy} onClick={() => act("sold")}>{t("mk_markSold")}</button>}
+          {!!l.chat_count && (
+            <Link className="btn secondary" href="/market/chats">
+              💬 {(l.chat_count === 1 ? t("ch_oneChatting") : t("ch_manyChatting")).replace("{n}", String(l.chat_count))}
+            </Link>
+          )}
           <button className="linkbtn" disabled={busy} onClick={() => act("remove")}>{t("mk_remove")}</button>
           {msg && <div className="error" role="alert">{msg}</div>}
         </div>
@@ -105,7 +128,21 @@ export default function ListingPage() {
               <div className="muted">{t("mk_memberSince").replace("{date}", date(l.seller.member_since))}</div>
             </div>
           </Link>
-          <div className="card note">💬 {t("mk_chatSoon")}</div>
+          {l.my_chat_id ? (
+            <Link className="btn" href={`/market/chats/${l.my_chat_id}`}>💬 {t("ch_openChat")}</Link>
+          ) : l.status !== "ACTIVE" ? null : first === null ? (
+            <button className="btn" onClick={() => setFirst(t("ch_firstDefault"))}>💬 {t("ch_chatWithSeller")}</button>
+          ) : (
+            <form className="card stack" onSubmit={startTalking}>
+              <label className="stack" htmlFor="ch-first">
+                <span>{t("ch_firstLabel").replace("{name}", l.seller.name)}</span>
+                <textarea id="ch-first" rows={3} maxLength={MAX_MESSAGE} value={first} onChange={(e) => setFirst(e.target.value)} />
+              </label>
+              <p className="note" style={{ margin: 0 }}>{t("ch_numberPrivacy")}</p>
+              <button className="btn" disabled={busy || !first.trim()}>{t("ch_send")}</button>
+              {msg && <div className="error" role="alert">{msg}</div>}
+            </form>
+          )}
         </>
       )}
       <div className="card note mk-safety">🛡️ {t("mk_safety")}</div>

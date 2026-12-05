@@ -32,7 +32,14 @@ export type ListingCard = {
 
 export type Seller = { id: string; name: string; photo_url: string | null; city: string | null; member_since: string };
 
-export type Listing = ListingCard & { description: string | null; photo_urls: string[]; is_mine: boolean; seller: Seller };
+export type Listing = ListingCard & {
+  description: string | null;
+  photo_urls: string[];
+  is_mine: boolean;
+  seller: Seller;
+  my_chat_id: string | null; // buyer: their chat about this item (step 9b)
+  chat_count: number | null; // seller only: how many people are chatting about it
+};
 
 export type MarketSearch = { mode: "radius" | "city" | "none"; city: string | null; items: ListingCard[]; has_more: boolean };
 

@@ -178,3 +178,10 @@
 - /discover: no request without a location when logged out (no console 400), and the list no longer jumps when the location arrives (mobile layout shift 0.107 → 0.058). Shop pages count product views only from fresh data, so a product removed in the last minute no longer causes a 400.
 - Manifest: `id`, separate `any` and `maskable` icons (new padded maskable icons), phone and desktop screenshots. Preconnect to the API origin.
 - Re-tested locally: API 99/99, UI 82/82, PWA 60/61 (the SW update check passes through the proxy), security 73/74 (CSP on API JSON is info only), load test zero 5xx, axe clean.
+
+## Step 9b — Marketplace chat, number sharing, block
+- Buyer starts one chat per listing (live listings only; existing chats continue after sold/expired); messages 1–1000 chars, links refused (`link_not_allowed`), phone numbers allowed; inbox, unread counts, 5 s polling in an open chat and a 30 s header badge (paused in hidden tabs).
+- Phone stays hidden until "Share my number" (confirm: cannot be hidden again) or an accepted request; shown only in that chat as a `tel:` link; one pending request per person, re-ask 24 h after a decline.
+- Block per person, both directions (no messages, requests or new chats; numbers already shared stay visible); Profile → Blocked people with Unblock; seller sees "N people are chatting".
+- Migration `0013` (chats, messages that cannot be edited by DB trigger, number shares/requests with one-pending index, blocks); limits 10 new chats/day, 60 messages/hour, 5 requests/day; nightly job deletes chats 90 days after the last message; 54 UI strings in 8 languages.
+- 34 new tests (367 total); also reserved the slugs `screenshots`, `robots`, `sitemap`, `not-found` (fixes a failing route test from the QA PWA/SEO fixes).

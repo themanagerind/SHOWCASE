@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api, isLoggedIn } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
+import { INBOX_POLL_MS, UNREAD_EVENT, unreadCount } from "@/lib/marketChat";
+import { usePoll } from "@/lib/poll";
 import { type Lang, LANGS } from "@/lib/messages";
 
 export default function Header() {
@@ -14,6 +16,16 @@ export default function Header() {
   // Re-check on every navigation: login happens via client-side routing.
   const [isRetailer, setIsRetailer] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [unread, setUnread] = useState(0);
+  // Marketplace unread badge: polled every 30 s while the tab is visible (push notifications come in step 12).
+  const checkUnread = useCallback(() => unreadCount().then((r) => setUnread(r.unread)), []);
+  useEffect(() => { if (isLoggedIn()) checkUnread().catch(() => {}); }, [pathname, checkUnread]);
+  usePoll(checkUnread, INBOX_POLL_MS, loggedIn);
+  useEffect(() => {
+    const now = () => { checkUnread().catch(() => {}); };
+    window.addEventListener(UNREAD_EVENT, now);
+    return () => window.removeEventListener(UNREAD_EVENT, now);
+  }, [checkUnread]);
   useEffect(() => {
     const yes = isLoggedIn();
     setLoggedIn(yes);
@@ -39,6 +51,14 @@ export default function Header() {
             <Link href="/bookings">{t("b_nav")}</Link>
             <Link href="/wallet">{t("w_nav")}</Link>
             <Link href="/favourites">{t("navFavourites")}</Link>
+            <Link href="/market/chats" className="nav-chats">
+              {t("ch_nav")}
+              {unread > 0 && (
+                <span className="nav-badge" aria-label={t("ch_unreadAria").replace("{n}", String(unread))}>
+                  {unread > 99 ? "99+" : unread}
+                </span>
+              )}
+            </Link>
             <Link href="/profile">{t("profile")}</Link>
           </>
         ) : (
