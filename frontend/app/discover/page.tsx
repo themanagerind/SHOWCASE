@@ -7,6 +7,7 @@ import {
   api, ApiError, distanceLabel, type Discovery, type DiscoveredShop, type FoundProduct, isLoggedIn, type Profile,
   type ProductSearch, RADIUS_OPTIONS, rupees,
 } from "@/lib/api";
+import MarketEntryCard from "@/components/MarketEntryCard";
 import { useI18n } from "@/lib/i18n";
 
 type Coords = { lat: number; lng: number } | null;
@@ -204,6 +205,7 @@ export default function DiscoverPage() {
         </>
       )}
       {tab === "shops" && hasMore && <button className="btn secondary" onClick={() => load(items?.length ?? 0)}>{t("loadMore")}</button>}
+      <MarketEntryCard />
     </main>
   );
 }

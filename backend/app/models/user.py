@@ -77,4 +77,7 @@ class Customer(Model, SoftDelete):
         pg_enum(SignupSource, "signup_source"), default=SignupSource.DIRECT, server_default="DIRECT"
     )
 
+    # Optional public profile photo for the Community Marketplace (SPEC 4.13).
+    avatar_photo_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("market_photos.id", ondelete="SET NULL"))
+
     user: Mapped[User] = relationship(back_populates="customer")

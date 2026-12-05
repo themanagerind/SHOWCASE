@@ -9,7 +9,7 @@ const CSP = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${DEV ? " 'unsafe-eval'" : ""} https://checkout.razorpay.com`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' https: data: blob:",
+  `img-src 'self' ${API_ORIGIN} https: data: blob:`, // marketplace photos come from the API (SPEC 4.13)
   "font-src 'self' data:",
   `connect-src 'self' ${API_ORIGIN} https://*.razorpay.com`,
   "frame-src https://api.razorpay.com https://checkout.razorpay.com",

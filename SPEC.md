@@ -208,7 +208,7 @@ Revenue model: SUBSCRIPTION ONLY. No commission. There is NO free plan.
   - `/prefill/start` is limited to 20 attempts per hour per IP (token guessing). `/welcome` without a token goes to the normal login.
   - A resident can always sign up directly with OTP; the account is identified by the mobile number, so a later "Shop Now" opens the same account and only fills empty fields.
 
-### 4.13 Community Marketplace — used items between people (design APPROVED 2026-12-05, not built yet)
+### 4.13 Community Marketplace — used items between people (design APPROVED 2026-12-05; built as 9a listings, 9b chat, 9c safety)
 
 People (not businesses) buy and sell their own used items. Showcase only connects buyer and seller; it never handles payment or delivery.
 
@@ -227,6 +227,15 @@ People (not businesses) buy and sell their own used items. Showcase only connect
   - safety tips in the app ("never pay in advance, see the item before paying").
 - After a deal, buyer and seller may rate each other (can come in a later step).
 - Build order: step 9, before courier (owner decision 2026-12-05). Detailed screens and API are planned before coding, per §13.
+- **Build details (owner decisions 2026-12-05)**:
+  - Entry: a "Community Marketplace" card at the bottom of the user's home (Nearby) screen and of the profile screen. Only a user account sells; the listing never shows a shop's name, logo or plan.
+  - **Location**: when adding a product the app asks for location permission; a listing cannot be posted without it. The point is stored rounded to about 100 m and is never shown — buyers see only the area name and an approximate distance ("~2 km", "< 1 km").
+  - **Distance**: the buyer chooses the search radius from 2 / 5 / 10 / 20 / 30 km (starts at 10 km). **30 km is the maximum**: a product is never shown to anyone farther than 30 km. Without the buyer's location, listings in the city of their profile are shown.
+  - **Photos**: 1 to 5 per listing, uploaded from the phone. The app shrinks each photo before upload (≤ 1 MB); the server accepts only JPEG/PNG/WebP, re-saves it as JPEG and removes hidden data such as the phone's GPS (EXIF). The same upload sets the optional profile photo. Photos are stored in the database (no separate file server). Photos never attached to a listing or profile are deleted after a day. Uploads are limited to 30 per hour per user.
+  - **Categories** (fixed list): Mobiles & tablets, Electronics & appliances, Furniture, Home & kitchen, Books & study, Kids & toys, Sports & fitness, Fashion, Bicycles, Cars & bikes, Other. Price ₹0 is allowed and shown as "Free".
+  - The public profile shows the full name as the user saved it, the photo, city, member since, number of items sold/bought and active listings. A user must have a name in their profile before listing.
+  - Search sorts by newest by default (also nearest, price low→high, high→low); own listings are not shown in search (they are in "My listings"). SOLD, EXPIRED and REMOVED listings are visible only to the seller.
+  - Seller actions: edit (title, description, category, price, condition, photos; not location), renew (+30 days from now, counts toward the 5-active limit), mark Sold, remove. Expired listings stay in "My listings" so they can be renewed.
 
 ## 5. Subscription System (Admin-controlled)
 
@@ -309,7 +318,7 @@ app/
 6. Wallets (THE-MANAGER code redemption, points ledger) + booking with points + purchase + retailer reward offers — built as 6a (wallets + code redemption), 6b (bookings), 6c (reward offers)
 7. Expired-retailer limited access behaviour
 8. Ratings, analytics events and dashboard
-9. Community Marketplace for used items between people (§4.13) — next step (owner decision 2026-12-05)
+9. Community Marketplace for used items between people (§4.13) — 9a listings/search/profile done; 9b chat, 9c safety next (owner decision 2026-12-05)
 10. Courier integration (abstract service + one provider) — **on hold (owner decision 2026-10-18)**; online orders/delivery are not built until the owner restarts this step
 11. Lead scoring (rule-based first, then ML)
 12. PWA polish, i18n, push notifications

@@ -216,3 +216,29 @@ textarea { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px 
 .bar-h span { display: block; height: 100%; background: var(--green); border-radius: 999px; }
 .data-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
 .data-table th, .data-table td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+
+/* Community Marketplace (SPEC 4.13, step 9a) */
+.market-entry { border: 1px solid var(--green); background: var(--green-soft); }
+.market-entry h2 { margin: 0; }
+.mk-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 640px) { .mk-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.mk-card { display: flex; flex-direction: column; padding: 0; overflow: hidden; text-decoration: none; color: var(--text); }
+.mk-card .mk-img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; background: #eef0f3; display: block; }
+.mk-card .mk-body { padding: 8px 10px 10px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.mk-card .mk-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mk-price { font-weight: 700; color: var(--navy); }
+.mk-price.free { color: var(--green-text); }
+.mk-gallery { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; }
+.mk-gallery img { width: 100%; flex: none; aspect-ratio: 4 / 3; object-fit: contain; background: #eef0f3; border-radius: var(--radius); scroll-snap-align: start; }
+.mk-photos { display: flex; flex-wrap: wrap; gap: 8px; }
+.mk-photo { position: relative; width: 76px; height: 76px; }
+.mk-photo img { width: 100%; height: 100%; object-fit: cover; border-radius: 10px; }
+.mk-photo button { position: absolute; top: -8px; right: -8px; width: 28px; height: 28px; min-height: 0; border-radius: 50%; border: 0; background: var(--danger); color: #fff; cursor: pointer; }
+.mk-add { width: 76px; height: 76px; border: 2px dashed var(--line); border-radius: 10px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 12px; color: var(--muted); cursor: pointer; }
+.mk-avatar { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; background: #eef0f3; flex: none; display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--navy); }
+.mk-status { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--surface); }
+.mk-status.ACTIVE { background: var(--green-soft); color: var(--green-text); }
+.mk-status.SOLD { background: #e8eefc; color: var(--navy-2); }
+.mk-status.EXPIRED { background: #fdecea; color: var(--danger); }
+.mk-safety { background: #fff8e6; border: 1px solid #f3d27a; }
+.mk-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }

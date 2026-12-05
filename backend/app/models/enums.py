@@ -142,3 +142,27 @@ class DiscountRequestStatus(enum.StrEnum):
 class SignupSource(enum.StrEnum):
     DIRECT = "DIRECT"
     THE_MANAGER = "THE_MANAGER"  # arrived through the resident prefill link (SPEC 4.12)
+
+
+class MarketListingStatus(enum.StrEnum):
+    ACTIVE = "ACTIVE"
+    SOLD = "SOLD"
+    REMOVED = "REMOVED"  # removed by the seller (or later by an admin, step 9c)
+    # EXPIRED is not stored separately from ACTIVE: an ACTIVE listing past expires_at is expired (no job race).
+
+
+class MarketCondition(enum.StrEnum):
+    LIKE_NEW = "LIKE_NEW"
+    GOOD = "GOOD"
+    FAIR = "FAIR"
+
+
+class MarketPhotoPurpose(enum.StrEnum):
+    LISTING = "LISTING"
+    AVATAR = "AVATAR"
+
+
+MARKET_CATEGORIES = (
+    "mobiles", "electronics", "furniture", "home_kitchen", "books", "kids", "sports", "fashion", "bicycles",
+    "vehicles", "other",
+)

@@ -15,6 +15,12 @@ const CODES: Record<string, MessageKey> = {
   shop_exists: "e_shopExists",
   validation_error: "e_checkInput",
   not_test_number: "e_notTestNumber",
+  name_required: "mk_nameFirst",
+  listing_limit: "mk_limit",
+  photo_invalid: "mk_photoError",
+  photos_count: "mk_photosCount",
+  city_required: "mk_cityRequired",
+  listing_closed: "mk_notFound",
 };
 
 export function errorKey(e: unknown): MessageKey {

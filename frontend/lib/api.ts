@@ -98,7 +98,7 @@ async function refreshOnce(): Promise<boolean> {
 
 export async function api<T>(path: string, init: RequestInit = {}, retry = true): Promise<T> {
   const headers = new Headers(init.headers);
-  if (init.body) headers.set("Content-Type", "application/json");
+  if (typeof init.body === "string" && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
   const token = read(ACCESS);
   if (token) headers.set("Authorization", `Bearer ${token}`);
   const r = await fetch(`${API_URL}${path}`, { ...init, headers });

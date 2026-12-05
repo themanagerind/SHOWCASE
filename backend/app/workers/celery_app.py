@@ -15,5 +15,7 @@ celery_app.conf.beat_schedule = {
     # SPEC 4.4: 24h-old RESERVED bookings are forfeited; unanswered discount requests expire.
     "bookings-expire": {"task": "bookings.expire", "schedule": crontab(minute="*/5")},
     # SPEC 4.9: raw analytics events are kept 13 months (03:20 UTC daily).
+    # SPEC 4.13: marketplace photos never attached to a listing/profile within a day are deleted.
+    "market-orphan-photos": {"task": "market.delete_orphan_photos", "schedule": crontab(hour=3, minute=40)},
     "analytics-purge": {"task": "analytics.purge_old_events", "schedule": crontab(hour=3, minute=20)},
 }

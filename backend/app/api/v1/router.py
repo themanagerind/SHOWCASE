@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from app.api.v1 import admin, analytics, auth, bookings, customers, discovery, prefill, retailers, reviews, rewards, subscriptions, wallet
+from app.api.v1 import admin, analytics, auth, bookings, customers, discovery, market, prefill, retailers, reviews, rewards, subscriptions, wallet
 
 api_router = APIRouter(prefix="/api/v1")
 api_router.include_router(auth.router)
@@ -12,6 +12,7 @@ api_router.include_router(prefill.router)
 api_router.include_router(reviews.router)
 api_router.include_router(analytics.router)
 api_router.include_router(discovery.router)
+api_router.include_router(market.router)
 api_router.include_router(retailers.router)
 api_router.include_router(subscriptions.router)
 api_router.include_router(admin.router)

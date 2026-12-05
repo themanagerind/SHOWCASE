@@ -2,12 +2,14 @@
 
 Online storefront PWA for offline retailers in India. **Read [SPEC.md](SPEC.md) first** — it is the single source of truth.
 
-## Community Marketplace (planned — next step)
+## Community Marketplace (step 9a built: listings; chat and safety tools next)
 
-Besides retailer shops, people will be able to buy and sell their own used items (personal accounts only, at most 5
-active listings, free). Profiles of buyers and sellers are public except the mobile number and home address; buyer and
-seller chat in the app and can choose to share their number, or ask for the other's. Only those two people see their
-chat and numbers. Full rules: [SPEC.md §4.13](SPEC.md).
+Besides retailer shops, people buy and sell their own used items from their personal account (at most 5 active
+listings, free, 30 days each). Open it from the card at the bottom of **Nearby** or **Profile** (`/market`).
+Posting needs location permission; buyers pick a distance of 2/5/10/20/30 km (30 km is the maximum) and see only the
+area and an approximate distance, never the address or mobile number. Photos (1–5) are shrunk on the phone and
+re-saved by the server without hidden GPS data. Chat and number sharing (9b) and reports/admin queue (9c) come next.
+Full rules: [SPEC.md §4.13](SPEC.md).
 
 ## Run with Docker
 

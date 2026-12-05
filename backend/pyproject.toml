@@ -16,6 +16,7 @@ dependencies = [
     "redis>=5.0",
     "celery>=5.4",
     "qrcode[pil]>=7.4",
+    "pillow>=10.4",  # marketplace photo re-encoding (SPEC 4.13)
     "httpx>=0.27",
 ]
 

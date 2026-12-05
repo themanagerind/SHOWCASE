@@ -155,3 +155,12 @@
   - A "TEST MODE" strip shows on every page (translated into all 8 languages).
 - Staging keeps the production rules for secrets, database password and CORS. Production refuses the test login settings.
 - 10 new backend tests (304 total). `.env.example`, README and `docs/SECURITY.md` are updated.
+
+## Step 9a — Community Marketplace: listings, search, public profile (2026-12-05)
+- Personal-account marketplace for used items (SPEC §4.13): sell, edit, renew (+30 days), mark sold, remove. At most 5 live listings per account, checked under a row lock (a race test proves it). Expiry is derived from `expires_at`, so no job is needed and expired items vanish at the exact second.
+- Location permission is required to post; the point is stored rounded to ~100 m and never returned. Buyers choose 2/5/10/20/30 km (30 km maximum, enforced by the API) and see whole-km distances only ("< 1 km", "~3 km"). Without location, items in the profile city are shown.
+- Fixed categories (incl. Bicycles and Cars & bikes), ₹0 shown as "Free", conditions Like new / Good / Fair, search by title, price range, "my society only", sort newest / nearest / price.
+- Photos 1–5 per listing: the phone shrinks them (≤ 900 KB), the server accepts only JPEG/PNG/WebP, re-encodes as JPEG ≤ 1600 px without EXIF/GPS, stores them in Postgres, serves only attached ones, and a daily job deletes uploads never used within a day. 30 uploads/hour per user.
+- Public profile: name, optional photo, city, member since, items sold, live listings. Phone, address, flat, floor and email are never in any marketplace response (tested). A name is required before selling.
+- Frontend: `/market`, `/market/new`, `/market/[id]`, `/market/[id]/edit`, `/market/mine`, `/market/u/[id]`; entry card at the bottom of Nearby and Profile; all 8 languages. Checked at 360 px with two users (seller and a buyer 3 km away).
+- Migration `0012`; `pillow` is now an explicit dependency; "market" is a reserved shop link. 22 new backend tests (326 total).
