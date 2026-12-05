@@ -116,12 +116,25 @@ def payout_for(offer: RewardOffer, balance: int) -> int:
     return balance * offer.percent_bp // 10000  # floor to the paisa
 
 
-def standings(db: Session, offer: RewardOffer) -> list[Standing]:
+STANDINGS_PAGE_MAX = 200
+
+
+def participant_count(db: Session, offer: RewardOffer) -> int:
+    return db.scalar(select(func.count()).select_from(RewardParticipant).where(RewardParticipant.offer_id == offer.id))
+
+
+def standings(db: Session, offer: RewardOffer, limit: int = 100, offset: int = 0) -> list[Standing]:
+    """One page of participants in join order (QA: every participant used to be computed in one answer)."""
     ended = clock.now() >= offer.ends_at
+    limit = max(1, min(limit, STANDINGS_PAGE_MAX))
     rows = db.execute(select(RewardParticipant, Retailer.shop_name, Retailer.phone)
                       .join(Retailer, Retailer.id == RewardParticipant.retailer_id)
-                      .where(RewardParticipant.offer_id == offer.id).order_by(RewardParticipant.joined_at)).all()
-    payouts = {p.retailer_id: p for p in db.scalars(select(RewardPayout).where(RewardPayout.offer_id == offer.id))}
+                      .where(RewardParticipant.offer_id == offer.id)
+                      .order_by(RewardParticipant.joined_at, RewardParticipant.id)
+                      .limit(limit).offset(max(0, offset))).all()
+    ids = [part.retailer_id for part, _, _ in rows]
+    payouts = {p.retailer_id: p for p in db.scalars(select(RewardPayout).where(
+        RewardPayout.offer_id == offer.id, RewardPayout.retailer_id.in_(ids)))} if ids else {}
     out = []
     for part, shop_name, phone in rows:
         paid = payouts.get(part.retailer_id)

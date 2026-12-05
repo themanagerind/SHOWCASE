@@ -16,13 +16,13 @@ def test_production_refuses_dev_settings():
     with pytest.raises(ValidationError) as e:
         Settings(env="prod", jwt_secret="b" * 40)
     msg = str(e.value)
-    for part in ("at least 64", "DATABASE_URL", "SMS_PROVIDER=console", "localhost"):
+    for part in ("at least 64", "DATABASE_URL", "SMS_PROVIDER=console", "localhost", "ALLOWED_HOSTS"):
         assert part in msg
 
 
 def test_production_with_real_settings_starts():
     s = Settings(env="prod", jwt_secret=STRONG, database_url="postgresql+psycopg://app:s3cret@db/showcase",
-                 sms_provider="msg91", cors_origins=["https://showcase.in"])
+                 sms_provider="msg91", cors_origins=["https://showcase.in"], allowed_hosts=["api.showcase.in"])
     assert s.env == "prod"
 
 
@@ -31,7 +31,7 @@ def test_console_sms_never_used_outside_dev(monkeypatch):
     from app.services import sms
 
     prod = Settings(env="prod", jwt_secret=STRONG, database_url="postgresql+psycopg://a:b@db/x", sms_provider="msg91",
-                    cors_origins=["https://showcase.in"])
+                    cors_origins=["https://showcase.in"], allowed_hosts=["api.showcase.in"])
     monkeypatch.setattr(config, "get_settings", lambda: prod)
     with pytest.raises(RuntimeError):
         sms.get_sms_sender()
@@ -82,3 +82,33 @@ def test_non_ascii_digits_are_not_a_phone_number():
         with pytest.raises(DomainError):
             normalize_indian_mobile(raw)
     assert normalize_indian_mobile("9876543210") == "+919876543210"
+
+
+# ---- QA pass fixes ---------------------------------------------------------------------------------
+
+def test_production_needs_a_real_allowed_host():
+    base = dict(env="prod", jwt_secret=STRONG, database_url="postgresql+psycopg://a:b@db/x", sms_provider="msg91",
+                cors_origins=["https://showcase.in"])
+    for bad in ([], ["localhost"], ["localhost", "api"]):
+        with pytest.raises(ValidationError, match="ALLOWED_HOSTS"):
+            Settings(**base, allowed_hosts=bad)
+    assert Settings(**base, allowed_hosts=["api.showcase.in"]).allowed_hosts == ["api.showcase.in"]
+
+
+def test_unknown_host_header_is_refused(client):
+    """QA: 'Host: evil.example' used to get 200. Known hosts still work."""
+    assert client.get("/api/v1/app-info", headers={"Host": "evil.example"}).status_code == 400
+    assert client.get("/api/v1/app-info", headers={"Host": "localhost:8001"}).status_code == 200
+    assert client.get("/api/v1/app-info").status_code == 200  # TestClient's own "testserver"
+
+
+def test_large_json_is_gzipped_but_auth_answers_are_not(client, login):
+    """QA: JSON was sent uncompressed. Login answers (tokens) stay uncompressed (BREACH)."""
+    data = login("9000000001")
+    r = client.get("/openapi.json", headers={"Accept-Encoding": "gzip"})
+    assert r.headers.get("content-encoding") == "gzip"
+    r = client.post("/api/v1/auth/refresh", json={"refresh_token": data["refresh_token"]},
+                    headers={"Accept-Encoding": "gzip"})
+    assert r.status_code == 200 and "content-encoding" not in r.headers
+    small = client.get("/api/v1/app-info", headers={"Accept-Encoding": "gzip"})
+    assert "content-encoding" not in small.headers  # under 1 KB: not worth compressing

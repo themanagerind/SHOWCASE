@@ -5,6 +5,9 @@ from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
+LOCAL_HOSTS = ("localhost", "127.0.0.1", "api")
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
@@ -29,6 +32,9 @@ class Settings(BaseSettings):
 
     public_base_url: str = "http://localhost:3000"
     cors_origins: list[str] = ["http://localhost:3000"]
+    # Host headers the API answers to (QA: any Host used to be accepted). localhost, 127.0.0.1 and the
+    # docker service name "api" are always allowed for health checks and the web app's server-side calls.
+    allowed_hosts: list[str] = []
 
     # Razorpay (retailer plan billing). Empty = online payment off; admins record payments manually.
     razorpay_key_id: str = ""
@@ -75,6 +81,8 @@ class Settings(BaseSettings):
             problems.append("SMS_PROVIDER=console would write OTP codes to the log")
         if any("localhost" in o for o in self.cors_origins):
             problems.append("CORS_ORIGINS still points at localhost")
+        if not [h for h in self.allowed_hosts if h not in LOCAL_HOSTS]:
+            problems.append('ALLOWED_HOSTS must list the API host name, e.g. ["api.showcase.in"]')
         if self.env == "staging" and self.sms_provider != "test":
             problems.append("ENV=staging needs SMS_PROVIDER=test (fixed OTP for TEST_PHONES only)")
         if self.env == "prod":

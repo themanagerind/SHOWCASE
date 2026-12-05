@@ -3,7 +3,7 @@ import uuid
 from datetime import datetime
 from typing import Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -117,8 +117,9 @@ def flag(review_id: uuid.UUID, body: FlagIn, retailer: Retailer = Depends(get_cu
 # ---- admin ----------------------------------------------------------------------------------------
 
 @router.get("/admin/reviews/flagged", response_model=list[FlaggedOut])
-def flagged(_: AdminUser = Depends(any_admin), db: Session = Depends(get_db)):
-    return [FlaggedOut(**_own(r, a), shop_name=shop) for r, a, shop in review_service.flagged_queue(db)]
+def flagged(limit: int = Query(50, ge=1, le=review_service.FLAGGED_PAGE_MAX), offset: int = Query(0, ge=0, le=100_000),
+            _: AdminUser = Depends(any_admin), db: Session = Depends(get_db)):
+    return [FlaggedOut(**_own(r, a), shop_name=shop) for r, a, shop in review_service.flagged_queue(db, limit, offset)]
 
 
 @router.post("/admin/reviews/{review_id}/resolve", response_model=OwnReviewOut)

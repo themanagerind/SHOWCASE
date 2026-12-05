@@ -56,7 +56,7 @@ Production refuses these settings.
 ## Production checklist
 
 1. `.env`: `ENV=prod`, `JWT_SECRET=$(openssl rand -hex 32)`, strong `POSTGRES_PASSWORD` and `REDIS_PASSWORD`
-   (also inside `DATABASE_URL` / `REDIS_URL`), real `CORS_ORIGINS`, `PUBLIC_BASE_URL`, a real `SMS_PROVIDER`.
+   (also inside `DATABASE_URL` / `REDIS_URL`), real `CORS_ORIGINS`, `ALLOWED_HOSTS` (the API host name), `PUBLIC_BASE_URL`, a real `SMS_PROVIDER`.
 2. Put a TLS reverse proxy in front and set `FORWARDED_ALLOW_IPS` to its address only (never `*`).
 3. Do not publish Postgres/Redis ports beyond 127.0.0.1.
 4. `THE_MANAGER_API_KEY` = THE-MANAGER's `ECOM_STORE_API_KEY` (never the dev mock key); Razorpay live keys and

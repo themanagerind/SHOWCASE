@@ -203,3 +203,17 @@ def test_payout_records_are_append_only(db, frozen, admin):
             db.execute(text("UPDATE reward_payouts SET payout_paise = 1 WHERE id = :i"), {"i": p.id})
     assert db.get(RewardPayout, p.id).payout_paise == 100
     assert isinstance(db.get(User, admin.id), User)
+
+
+def test_standings_are_paged_in_join_order(db, frozen, admin):
+    """QA: every participant used to be computed in one answer; now one page at a time."""
+    o = offer(db, admin)
+    shops = [make_shop(db) for _ in range(3)]
+    for s in shops:
+        rs.join(db, s, o.id)
+        frozen.tick(timedelta(minutes=1))
+    assert rs.participant_count(db, o) == 3
+    assert [r.retailer_id for r in rs.standings(db, o, limit=2)] == [shops[0].id, shops[1].id]
+    assert [r.retailer_id for r in rs.standings(db, o, limit=2, offset=2)] == [shops[2].id]
+    assert len(rs.standings(db, o, limit=10_000)) == 3  # capped at STANDINGS_PAGE_MAX, never unbounded
+    assert rs.STANDINGS_PAGE_MAX == 200

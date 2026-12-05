@@ -204,3 +204,18 @@ def test_manual_payment_reference_once_and_support_cannot_change_amount(client, 
     r = client.post(f"/api/v1/admin/retailers/{rid}/payments", json={**body, "reference": "UTR999", "amount_paise": 0},
                     headers=auth(sa))
     assert r.status_code == 201
+
+
+def test_admin_me_reports_role_so_support_sees_view_only(client, login, db):
+    """QA: the app shows SUPER_ADMIN-only controls as view-only to SUPPORT; it learns the role from /admin/me."""
+    support = make_admin_token(db, login, "9000000001", "SUPPORT")
+    sa = make_admin_token(db, login, "9000000002", "SUPER_ADMIN")
+    assert client.get("/api/v1/admin/me", headers=auth(support)).json() == {"role": "SUPPORT"}
+    assert client.get("/api/v1/admin/me", headers=auth(sa)).json() == {"role": "SUPER_ADMIN"}
+    customer = login("9000000003")["access_token"]
+    assert client.get("/api/v1/admin/me", headers=auth(customer)).status_code == 403
+    # SUPPORT can still view plans and settings (SPEC 5), but not change them.
+    assert client.get("/api/v1/admin/plans", headers=auth(support)).status_code == 200
+    assert client.get("/api/v1/admin/settings", headers=auth(support)).status_code == 200
+    r = client.put("/api/v1/admin/settings/grace_days_default", json={"days": 9}, headers=auth(support))
+    assert r.status_code == 403 and r.json()["error"] == "super_admin_only"

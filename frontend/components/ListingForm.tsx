@@ -144,11 +144,14 @@ export default function ListingForm({ listingId }: { listingId?: string }) {
               </div>
             ))}
             {photos.length < MAX_PHOTOS && (
-              <label className="mk-add">
-                {uploading ? t("mk_uploading") : `+ ${t("mk_addPhoto")}`}
-                <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden disabled={uploading}
-                  onChange={(e) => addPhotos(e.target.files)} />
-              </label>
+              <>
+                {/* A real button so keyboard and screen-reader users can add photos (a hidden input is not focusable). */}
+                <button type="button" className="mk-add" disabled={uploading} onClick={() => fileRef.current?.click()}>
+                  {uploading ? t("mk_uploading") : `+ ${t("mk_addPhoto")}`}
+                </button>
+                <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden tabIndex={-1}
+                  aria-hidden disabled={uploading} onChange={(e) => addPhotos(e.target.files)} />
+              </>
             )}
           </div>
         </div>

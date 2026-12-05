@@ -117,6 +117,7 @@ const en = {
   r_errLock: "Products are locked right now.",
   r_errPlan: "An active plan is needed for this.",
   r_errDiscount: "Wallet discount must be more than 0 and not more than the price.",
+  r_errStock: "Stock must be a whole number (0 or more).",
   r_shareTitle: "Share your shop",
   r_shareHelp: "Send this link on WhatsApp. Customers who open it can join your shop in one tap.",
   r_copy: "Copy link",

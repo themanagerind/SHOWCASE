@@ -107,3 +107,21 @@ def test_flag_and_admin_hide_or_keep(client, login, db, frozen):
     # editing a hidden review keeps it hidden and out of the average
     rate(client, t1, b1, 5, "edited")
     assert client.get("/api/v1/retailers/sharma-electronics/reviews").json()["rating_count"] == 1
+
+
+def test_flagged_queue_is_paged_oldest_first(client, login, db, frozen):
+    """QA: the whole flagged queue used to come back in one answer, ignoring `limit`."""
+    shop_t, _ = shop(client, login, db)
+    ids = []
+    for i, phone in enumerate(("9123456780", "9123456781", "9123456782")):
+        t, b = bought(client, login, db, phone, f"Buyer{i}")
+        rid = rate(client, t, b, 1, "bad").json()["id"]
+        client.post(f"/api/v1/retailers/me/reviews/{rid}/flag", json={"reason": "abusive language"}, headers=auth(shop_t))
+        ids.append(rid)
+        frozen.tick(timedelta(minutes=1))
+    support = make_admin_token(db, login, "9000000001", "SUPPORT")
+    get = lambda q: client.get(f"/api/v1/admin/reviews/flagged{q}", headers=auth(support))  # noqa: E731
+    assert [x["id"] for x in get("?limit=2").json()] == ids[:2]
+    assert [x["id"] for x in get("?limit=2&offset=2").json()] == ids[2:]
+    assert [x["id"] for x in get("").json()] == ids  # default page (50) holds all three
+    assert get("?limit=201").status_code == 422 and get("?limit=0").status_code == 422

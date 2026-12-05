@@ -36,12 +36,18 @@ export default function ProductForm({ initial, submitLabel, lockedName, onSubmit
       setErr(t("r_errDiscount"));
       return;
     }
+    // Stock must be a plain whole number; "abc" or "2.5" used to be saved silently as 0 (QA finding).
+    const stockText = f.stock.trim();
+    if (stockText !== "" && !/^\d{1,6}$/.test(stockText)) {
+      setErr(t("r_errStock"));
+      return;
+    }
     setErr(null);
     setBusy(true);
     try {
       await onSubmit({
         name: f.name.trim(), description: f.description.trim() || null, price_paise: price, mrp_paise: mrp,
-        wallet_discount_paise: discount, stock_qty: Math.max(0, parseInt(f.stock || "0", 10) || 0),
+        wallet_discount_paise: discount, stock_qty: stockText === "" ? 0 : parseInt(stockText, 10),
       });
     } finally {
       setBusy(false);

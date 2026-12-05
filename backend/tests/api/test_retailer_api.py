@@ -170,3 +170,17 @@ def test_require_plan_returns_403_for_feature_outside_plan(client, login, db):
         assert client.get("/_test/analytics", headers=auth(token_pro)).status_code == 200
     finally:
         app.router.routes[:] = [r for r in app.router.routes if getattr(r, "path", None) != "/_test/analytics"]
+
+
+def test_payment_link_must_be_https_to_a_public_host(client, login, db):
+    """QA: customers tap the payment link, so http://, IP addresses and local names are refused."""
+    token, _ = create_shop(client, login, db=db)
+    for bad in ("http://rzp.io/l/x", "https://10.0.0.1/pay", "https://127.0.0.1/", "https://[::1]/",
+                "https://localhost/pay", "https://intranet/pay", "https://pay.internal/x", "javascript:alert(1)"):
+        r = client.patch("/api/v1/retailers/me", json={"payment_link": bad}, headers=auth(token))
+        assert r.status_code == 422, bad
+    r = client.patch("/api/v1/retailers/me", json={"payment_link": "https://rzp.io/l/new"}, headers=auth(token))
+    assert r.status_code == 200 and r.json()["payment_link"] == "https://rzp.io/l/new"
+    r = client.post("/api/v1/retailers", json={**SHOP, "slug": "other-shop", "payment_link": "http://x.in/p"},
+                    headers=auth(login("9000000555")["access_token"]))
+    assert r.status_code == 422  # same rule when the shop is created

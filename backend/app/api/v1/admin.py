@@ -159,6 +159,12 @@ def change_plan(retailer_id: uuid.UUID, body: PlanChangeIn, admin: AdminUser = D
     return {"plan_code": body.plan_code, "status": sub.status.value}
 
 
+@router.get("/me")
+def admin_me(admin: AdminUser = Depends(any_admin)):
+    """The caller's admin role, so the app can show SUPER_ADMIN-only controls as view-only to SUPPORT."""
+    return {"role": admin.role.value}
+
+
 @router.get("/plans", response_model=list[AdminPlanOut])
 def plans(_: AdminUser = Depends(any_admin), db: Session = Depends(get_db)):
     counts = dict(db.execute(select(Subscription.plan_id, func.count()).where(

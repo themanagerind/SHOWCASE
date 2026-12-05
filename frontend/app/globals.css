@@ -234,7 +234,7 @@ textarea { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px 
 .mk-photo { position: relative; width: 76px; height: 76px; }
 .mk-photo img { width: 100%; height: 100%; object-fit: cover; border-radius: 10px; }
 .mk-photo button { position: absolute; top: -8px; right: -8px; width: 28px; height: 28px; min-height: 0; border-radius: 50%; border: 0; background: var(--danger); color: #fff; cursor: pointer; }
-.mk-add { width: 76px; height: 76px; border: 2px dashed var(--line); border-radius: 10px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 12px; color: var(--muted); cursor: pointer; }
+.mk-add { width: 76px; height: 76px; border: 2px dashed var(--line); border-radius: 10px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 12px; color: var(--muted); cursor: pointer; background: #fff; font-family: inherit; padding: 4px; }
 .mk-avatar { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; background: #eef0f3; flex: none; display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--navy); }
 .mk-status { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--surface); }
 .mk-status.ACTIVE { background: var(--green-soft); color: var(--green-text); }
@@ -242,3 +242,9 @@ textarea { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px 
 .mk-status.EXPIRED { background: #fdecea; color: var(--danger); }
 .mk-safety { background: #fff8e6; border: 1px solid #f3d27a; }
 .mk-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+/* WCAG 2.2 target size (QA): header links and checkboxes are at least 24 px tall. */
+.header nav a { display: inline-flex; align-items: center; min-height: 28px; }
+input[type="checkbox"] { width: 24px; height: 24px; }
+fieldset.plain { border: 0; padding: 0; margin: 0; min-width: 0; }
+fieldset.plain:disabled { opacity: .7; }

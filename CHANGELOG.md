@@ -164,3 +164,10 @@
 - Public profile: name, optional photo, city, member since, items sold, live listings. Phone, address, flat, floor and email are never in any marketplace response (tested). A name is required before selling.
 - Frontend: `/market`, `/market/new`, `/market/[id]`, `/market/[id]/edit`, `/market/mine`, `/market/u/[id]`; entry card at the bottom of Nearby and Profile; all 8 languages. Checked at 360 px with two users (seller and a buyer 3 km away).
 - Migration `0012`; `pillow` is now an explicit dependency; "market" is a reserved shop link. 22 new backend tests (326 total).
+
+## QA fixes, part 1 — accessibility, forms, admin, API hardening (2026-12-05)
+- Marketplace "Add photo" and profile "Change photo" are real buttons, so keyboard and screen-reader users can post. Product stock that isn't a whole number now shows an error (all 8 languages) instead of saving 0.
+- Labels on the share link and the admin dropdowns and inputs. Header links and checkboxes are at least 24 px tall. SUPPORT keeps every admin page but sees prices, plans, offers and settings as view-only (`GET /admin/me` gives the role).
+- Flagged reviews (50 per page, at most 200) and reward-offer participants (100 per page, "Show more") are paged instead of loading everything.
+- Payment link: https and a public host name only. The API answers only to `ALLOWED_HOSTS` (+ localhost/api) and gzips JSON over 1 KB except login answers. Security headers are now plain ASGI middleware.
+- 7 new backend tests (333 total). `.env.example` and `docs/SECURITY.md` list `ALLOWED_HOSTS`.

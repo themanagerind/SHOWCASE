@@ -10,7 +10,7 @@ from app.services.sms import NoSmsSender
 
 STRONG = "a" * 64
 SERVER = dict(jwt_secret=STRONG, database_url="postgresql+psycopg://app:s3cret@db/showcase",
-              cors_origins=["https://test.showcase.in"])
+              cors_origins=["https://test.showcase.in"], allowed_hosts=["api.test.showcase.in"])
 
 
 def staging(**kw) -> Settings:

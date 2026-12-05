@@ -23,6 +23,17 @@ export type RetailerDetail = {
 };
 export type AdminPlan = { code: string; name: string; monthly_paise: number; yearly_paise: number; features: Record<string, unknown>; subscribers: number };
 
+/** The caller's admin role. SUPPORT may view everything but not change prices, offers, plans or settings (SPEC 5). */
+export function useIsSuperAdmin(ok: boolean): boolean {
+  const [isSuper, setIsSuper] = useState(false);
+  useEffect(() => {
+    if (ok) api<{ role: string }>("/admin/me").then((r) => setIsSuper(r.role === "SUPER_ADMIN")).catch(() => setIsSuper(false));
+  }, [ok]);
+  return isSuper;
+}
+
+export const VIEW_ONLY_NOTE = "View only — changes here need a SUPER_ADMIN.";
+
 /** Redirects non-admins away; returns true once the caller is known to be an admin. */
 export function useAdminGate(): boolean {
   const router = useRouter();

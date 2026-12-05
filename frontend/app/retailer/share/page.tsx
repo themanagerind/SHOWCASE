@@ -40,7 +40,7 @@ export default function SharePage() {
         <h1>{t("r_shareTitle")}</h1>
         <p className="muted" style={{ margin: 0 }}>{t("r_shareHelp")}</p>
         <div className="linkbox">
-          <input type="text" readOnly value={share.link} onFocus={(e) => e.target.select()} />
+          <input type="text" readOnly aria-label={t("r_shareTitle")} value={share.link} onFocus={(e) => e.target.select()} />
         </div>
         <div className="row">
           <button className="btn secondary" onClick={async () => {

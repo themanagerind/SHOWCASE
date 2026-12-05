@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import AdminNav from "@/components/AdminNav";
 import { api } from "@/lib/api";
-import { adminError, useAdminGate } from "@/lib/admin";
+import { adminError, useAdminGate, useIsSuperAdmin, VIEW_ONLY_NOTE } from "@/lib/admin";
 
 type Settings = {
   trial: { enabled: boolean; duration_value: number; duration_unit: "days" | "months"; plan_code: string };
@@ -13,6 +13,7 @@ type Settings = {
 
 export default function AdminSettings() {
   const ok = useAdminGate();
+  const isSuper = useIsSuperAdmin(ok);
   const [s, setS] = useState<Settings | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   useEffect(() => { if (ok) api<Settings>("/admin/settings").then(setS); }, [ok]);
@@ -30,35 +31,38 @@ export default function AdminSettings() {
       <AdminNav />
       <h1>Settings</h1>
       {msg && <div className={msg.ok ? "success" : "banner warn"}>{msg.text}</div>}
-      <div className="card stack">
-        <h2>Free trial (new shops)</h2>
-        <label className="check"><input type="checkbox" checked={s.trial.enabled} onChange={(e) => setS({ ...s, trial: { ...s.trial, enabled: e.target.checked } })} /> Enabled</label>
-        <div className="row">
-          <label className="mini">Duration<input type="text" inputMode="numeric" value={s.trial.duration_value}
-            onChange={(e) => setS({ ...s, trial: { ...s.trial, duration_value: Number(e.target.value) || 0 } })} /></label>
-          <label className="mini">Unit<select value={s.trial.duration_unit} onChange={(e) => setS({ ...s, trial: { ...s.trial, duration_unit: e.target.value as "days" | "months" } })}>
-            <option>days</option><option>months</option></select></label>
-          <label className="mini">Plan<select value={s.trial.plan_code} onChange={(e) => setS({ ...s, trial: { ...s.trial, plan_code: e.target.value } })}>
-            <option>BASIC</option><option>PRO</option><option>PREMIUM</option></select></label>
+      {!isSuper && <div className="banner">{VIEW_ONLY_NOTE}</div>}
+      <fieldset className="plain stack" disabled={!isSuper}>
+        <div className="card stack">
+          <h2>Free trial (new shops)</h2>
+          <label className="check"><input type="checkbox" checked={s.trial.enabled} onChange={(e) => setS({ ...s, trial: { ...s.trial, enabled: e.target.checked } })} /> Enabled</label>
+          <div className="row">
+            <label className="mini">Duration<input type="text" inputMode="numeric" value={s.trial.duration_value}
+              onChange={(e) => setS({ ...s, trial: { ...s.trial, duration_value: Number(e.target.value) || 0 } })} /></label>
+            <label className="mini">Unit<select value={s.trial.duration_unit} onChange={(e) => setS({ ...s, trial: { ...s.trial, duration_unit: e.target.value as "days" | "months" } })}>
+              <option>days</option><option>months</option></select></label>
+            <label className="mini">Plan<select value={s.trial.plan_code} onChange={(e) => setS({ ...s, trial: { ...s.trial, plan_code: e.target.value } })}>
+              <option>BASIC</option><option>PRO</option><option>PREMIUM</option></select></label>
+          </div>
+          <button className="btn" onClick={() => save("trial")}>Save trial</button>
         </div>
-        <button className="btn" onClick={() => save("trial")}>Save trial</button>
-      </div>
-      <div className="card stack">
-        <h2>Default grace period</h2>
-        <label className="mini">Days<input type="text" inputMode="numeric" value={s.grace_days_default.days}
-          onChange={(e) => setS({ ...s, grace_days_default: { days: Number(e.target.value) || 0 } })} /></label>
-        <button className="btn" onClick={() => save("grace_days_default")}>Save grace</button>
-      </div>
-      <div className="card stack">
-        <h2>GST</h2>
-        <div className="row">
-          <label className="mini">Rate %<input type="text" inputMode="decimal" value={s.gst.rate_bps / 100}
-            onChange={(e) => setS({ ...s, gst: { ...s.gst, rate_bps: Math.round(Number(e.target.value) * 100) || 0 } })} /></label>
-          <label className="check" style={{ alignSelf: "end" }}><input type="checkbox" checked={s.gst.inclusive}
-            onChange={(e) => setS({ ...s, gst: { ...s.gst, inclusive: e.target.checked } })} /> Prices include GST</label>
+        <div className="card stack">
+          <h2>Default grace period</h2>
+          <label className="mini">Days<input type="text" inputMode="numeric" value={s.grace_days_default.days}
+            onChange={(e) => setS({ ...s, grace_days_default: { days: Number(e.target.value) || 0 } })} /></label>
+          <button className="btn" onClick={() => save("grace_days_default")}>Save grace</button>
         </div>
-        <button className="btn" onClick={() => save("gst")}>Save GST</button>
-      </div>
+        <div className="card stack">
+          <h2>GST</h2>
+          <div className="row">
+            <label className="mini">Rate %<input type="text" inputMode="decimal" value={s.gst.rate_bps / 100}
+              onChange={(e) => setS({ ...s, gst: { ...s.gst, rate_bps: Math.round(Number(e.target.value) * 100) || 0 } })} /></label>
+            <label className="check" style={{ alignSelf: "end" }}><input type="checkbox" checked={s.gst.inclusive}
+              onChange={(e) => setS({ ...s, gst: { ...s.gst, inclusive: e.target.checked } })} /> Prices include GST</label>
+          </div>
+          <button className="btn" onClick={() => save("gst")}>Save GST</button>
+        </div>
+      </fieldset>
     </main>
   );
 }

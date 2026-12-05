@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import AdminNav from "@/components/AdminNav";
 import { api, rupees } from "@/lib/api";
-import { type AdminPlan, adminError, useAdminGate } from "@/lib/admin";
+import { type AdminPlan, adminError, useAdminGate, useIsSuperAdmin, VIEW_ONLY_NOTE } from "@/lib/admin";
 import { toPaise, toRupeesInput } from "@/lib/retailer";
 
 function PlanEditor({ plan, onSaved }: { plan: AdminPlan; onSaved: (m: { ok: boolean; text: string }) => void }) {
@@ -38,7 +38,7 @@ function PlanEditor({ plan, onSaved }: { plan: AdminPlan; onSaved: (m: { ok: boo
         <label className="mini">Monthly ₹<input type="text" inputMode="decimal" value={monthly} onChange={(e) => setMonthly(e.target.value)} /></label>
         <label className="mini">Yearly ₹<input type="text" inputMode="decimal" value={yearly} onChange={(e) => setYearly(e.target.value)} /></label>
       </div>
-      <select value={applyTo} onChange={(e) => setApplyTo(e.target.value as "NEW_ONLY" | "ALL")}>
+      <select aria-label="Who gets the new price" value={applyTo} onChange={(e) => setApplyTo(e.target.value as "NEW_ONLY" | "ALL")}>
         <option value="NEW_ONLY">Apply to NEW retailers only (existing keep their price)</option>
         <option value="ALL">Apply to ALL retailers at their next renewal</option>
       </select>
@@ -55,6 +55,7 @@ function PlanEditor({ plan, onSaved }: { plan: AdminPlan; onSaved: (m: { ok: boo
 
 export default function AdminPlans() {
   const ok = useAdminGate();
+  const isSuper = useIsSuperAdmin(ok);
   const [plans, setPlans] = useState<AdminPlan[] | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const load = useCallback(() => api<AdminPlan[]>("/admin/plans").then(setPlans), []);
@@ -65,7 +66,10 @@ export default function AdminPlans() {
       <AdminNav />
       <h1>Plans & prices</h1>
       {msg && <div className={msg.ok ? "success" : "banner warn"}>{msg.text}</div>}
-      {plans.map((p) => <PlanEditor key={`${p.code}-${p.monthly_paise}-${p.yearly_paise}`} plan={p} onSaved={(m) => { setMsg(m); load(); }} />)}
+      {!isSuper && <div className="banner">{VIEW_ONLY_NOTE}</div>}
+      <fieldset className="plain stack" disabled={!isSuper}>
+        {plans.map((p) => <PlanEditor key={`${p.code}-${p.monthly_paise}-${p.yearly_paise}`} plan={p} onSaved={(m) => { setMsg(m); load(); }} />)}
+      </fieldset>
     </main>
   );
 }

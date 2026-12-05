@@ -134,11 +134,16 @@ def flag(db: Session, retailer: Retailer, review_id: uuid.UUID, reason: str) -> 
     return review
 
 
-def flagged_queue(db: Session) -> list[tuple[Review, str, str]]:
+FLAGGED_PAGE_MAX = 200
+
+
+def flagged_queue(db: Session, limit: int = 50, offset: int = 0) -> list[tuple[Review, str, str]]:
+    """Oldest flag first, one page at a time (QA: the whole queue used to come back in one answer)."""
+    limit = max(1, min(limit, FLAGGED_PAGE_MAX))
     rows = db.execute(select(Review, User.name, Retailer.shop_name).join(Customer, Customer.id == Review.customer_id)
                       .join(User, User.id == Customer.user_id).join(Retailer, Retailer.id == Review.retailer_id)
                       .where(Review.is_flagged.is_(True), Review.resolved_at.is_(None))
-                      .order_by(Review.flagged_at)).all()
+                      .order_by(Review.flagged_at, Review.id).limit(limit).offset(max(0, offset))).all()
     return [(r, public_name(n), shop) for r, n, shop in rows]
 
 

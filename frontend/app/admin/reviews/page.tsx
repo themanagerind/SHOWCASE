@@ -28,7 +28,8 @@ export default function AdminReviews() {
   return (
     <main className="stack wide">
       <AdminNav />
-      <h1>Flagged reviews ({items.length})</h1>
+      <h1>Flagged reviews ({items.length}{items.length >= 50 ? "+" : ""})</h1>
+      {items.length >= 50 && <div className="note">Showing the 50 oldest. Resolve these to see the next ones.</div>}
       {msg && <div className={msg.ok ? "success" : "banner warn"}>{msg.text}</div>}
       {items.length === 0 && <div className="card muted">Nothing to check.</div>}
       {items.map((f) => (

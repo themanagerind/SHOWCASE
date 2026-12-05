@@ -2,7 +2,7 @@
 import uuid
 from datetime import date, datetime
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from pydantic import AwareDatetime, BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -63,6 +63,8 @@ class StandingOut(BaseModel):
 class OfferDetail(BaseModel):
     offer: OfferOut
     standings: list[StandingOut]
+    total_participants: int
+    has_more: bool
 
 
 class PayoutIn(BaseModel):
@@ -92,12 +94,14 @@ def payout_out(p: RewardPayout, name: str | None = None) -> PayoutOut:
                      payout_paise=p.payout_paise, paid_on=p.paid_on, reference=p.reference, created_at=p.created_at)
 
 
-def _detail(db: Session, offer: RewardOffer) -> OfferDetail:
-    return OfferDetail(offer=offer_out(offer), standings=[
+def _detail(db: Session, offer: RewardOffer, limit: int = 100, offset: int = 0) -> OfferDetail:
+    total = reward_service.participant_count(db, offer)
+    page = reward_service.standings(db, offer, limit, offset)
+    return OfferDetail(offer=offer_out(offer), total_participants=total, has_more=offset + len(page) < total, standings=[
         StandingOut(retailer_id=str(s.retailer_id), shop_name=s.shop_name, phone=s.phone, joined_at=s.joined_at,
                     collected_paise=s.collected_paise, qualifies=s.qualifies, balance_at_end_paise=s.balance_at_end_paise,
                     payout_paise=s.payout_paise, payout=payout_out(s.payout) if s.payout else None)
-        for s in reward_service.standings(db, offer)])
+        for s in page])
 
 
 # ---- admin ----------------------------------------------------------------------------------------
@@ -115,8 +119,10 @@ def create_offer(body: OfferIn, admin: AdminUser = Depends(super_admin), db: Ses
 
 
 @router.get("/admin/reward-offers/{offer_id}", response_model=OfferDetail)
-def offer_detail(offer_id: uuid.UUID, _: AdminUser = Depends(any_admin), db: Session = Depends(get_db)):
-    return _detail(db, reward_service.get_offer(db, offer_id))
+def offer_detail(offer_id: uuid.UUID, limit: int = Query(100, ge=1, le=reward_service.STANDINGS_PAGE_MAX),
+                 offset: int = Query(0, ge=0, le=1_000_000), _: AdminUser = Depends(any_admin),
+                 db: Session = Depends(get_db)):
+    return _detail(db, reward_service.get_offer(db, offer_id), limit, offset)
 
 
 @router.post("/admin/reward-offers/{offer_id}/cancel", response_model=OfferOut)

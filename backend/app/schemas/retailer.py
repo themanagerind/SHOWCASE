@@ -26,6 +26,30 @@ def _check_photo(url: str) -> str:
 PhotoUrl = Annotated[str, AfterValidator(_check_photo)]
 
 
+def _check_payment_link(url: HttpUrl) -> HttpUrl:
+    """Customers tap this as a pay link: https to a public host name only — no http, IP address, localhost or
+    intranet name (QA finding). It is never fetched by the server."""
+    import ipaddress
+
+    host = (url.host or "").rstrip(".").lower()
+    if url.scheme != "https":
+        raise ValueError("Payment link must start with https://")
+    if len(str(url)) > 500:
+        raise ValueError("Payment link is too long (at most 500 characters)")
+    try:
+        ipaddress.ip_address(host.strip("[]"))
+        is_ip = True
+    except ValueError:
+        is_ip = False
+    if is_ip or "." not in host or host == "localhost" or host.endswith((".localhost", ".local", ".internal", ".lan",
+                                                                         ".home", ".corp", ".intranet")):
+        raise ValueError("Payment link must use a public website name (not an IP address or local name)")
+    return url
+
+
+PaymentLink = Annotated[HttpUrl, AfterValidator(_check_payment_link)]
+
+
 def no_nulls(model: BaseModel, fields: tuple[str, ...]) -> None:
     """PATCH bodies: leaving a field out is fine, sending null for a required column is a 422 (not a 500)."""
     bad = [f for f in fields if f in model.model_fields_set and getattr(model, f) is None]
@@ -60,7 +84,7 @@ class RetailerBase(BaseModel):
     timings: dict[str, list[list[str]]] = Field(default_factory=dict)
     phone: str | None = Field(default=None, pattern=PHONE)
     whatsapp_number: str | None = Field(default=None, pattern=PHONE)
-    payment_link: HttpUrl | None = None
+    payment_link: PaymentLink | None = None
     upi_id: str | None = Field(default=None, pattern=UPI)
 
 
@@ -88,7 +112,7 @@ class RetailerUpdate(BaseModel):
     timings: dict[str, list[list[str]]] | None = None
     phone: str | None = Field(default=None, pattern=PHONE)
     whatsapp_number: str | None = Field(default=None, pattern=PHONE)
-    payment_link: HttpUrl | None = None
+    payment_link: PaymentLink | None = None
     upi_id: str | None = Field(default=None, pattern=UPI)
 
     @model_validator(mode="after")

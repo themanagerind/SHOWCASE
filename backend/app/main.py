@@ -1,9 +1,11 @@
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.gzip import GZipMiddleware
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
 
 from app.api.v1.router import api_router
-from app.core.config import get_settings
+from app.core.config import LOCAL_HOSTS, get_settings
 from app.core.errors import DomainError
 
 _s = get_settings()
@@ -20,14 +22,26 @@ SECURITY_HEADERS = {
 }
 
 
-@app.middleware("http")
-async def security_headers(request: Request, call_next):
-    response = await call_next(request)
-    for k, v in SECURITY_HEADERS.items():
-        if k == "Cache-Control" and k.lower() in response.headers:
-            continue  # keep an explicit cache policy (e.g. the QR image)
-        response.headers.setdefault(k, v)
-    return response
+class SecurityHeadersMiddleware:
+    """Adds SECURITY_HEADERS to every answer. Plain ASGI (not @app.middleware), so bodies pass through in one
+    piece and the gzip size threshold below works."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+
+        async def send_with_headers(message):
+            if message["type"] == "http.response.start":
+                have = {k.lower() for k, _ in message.get("headers", [])}
+                extra = [(k.lower().encode(), v.encode()) for k, v in SECURITY_HEADERS.items()
+                         if k.lower().encode() not in have]  # keep an explicit cache policy (e.g. the QR image)
+                message = {**message, "headers": [*message.get("headers", []), *extra]}
+            await send(message)
+
+        await self.app(scope, receive, send_with_headers)
 
 
 class _TooLarge(Exception):
@@ -85,6 +99,7 @@ class BodyLimitMiddleware:
         await send({"type": "http.response.body", "body": body})
 
 
+app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=_s.cors_origins,
@@ -93,7 +108,24 @@ app.add_middleware(
 )
 
 
-app.add_middleware(BodyLimitMiddleware, max_bytes=_s.max_body_bytes)  # outermost of ours
+class GZipExceptAuth:
+    """Compress JSON over 1 KB (QA: answers were sent uncompressed), but never login/refresh answers: they carry
+    tokens next to text the caller sent, which compression could leak through the response size (BREACH)."""
+
+    def __init__(self, app):
+        self.app, self.gzip = app, GZipMiddleware(app, minimum_size=1000)
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and not scope.get("path", "").startswith("/api/v1/auth/"):
+            return await self.gzip(scope, receive, send)
+        return await self.app(scope, receive, send)
+
+
+app.add_middleware(GZipExceptAuth)
+app.add_middleware(BodyLimitMiddleware, max_bytes=_s.max_body_bytes)
+# Outermost: answer only to known Host names (QA: "Host: evil.example" used to get 200).
+_hosts = [*LOCAL_HOSTS, *_s.allowed_hosts] + (["testserver"] if _s.env == "test" else [])
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=_hosts)
 
 
 @app.exception_handler(DomainError)

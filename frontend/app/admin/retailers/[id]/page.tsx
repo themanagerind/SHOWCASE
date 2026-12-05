@@ -4,7 +4,7 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import AdminNav from "@/components/AdminNav";
 import { api, rupees } from "@/lib/api";
-import { adminError, dt, type RetailerDetail, useAdminGate } from "@/lib/admin";
+import { adminError, dt, type RetailerDetail, useAdminGate, useIsSuperAdmin, VIEW_ONLY_NOTE } from "@/lib/admin";
 import { toPaise } from "@/lib/retailer";
 
 const PLANS = ["BASIC", "PRO", "PREMIUM"];
@@ -12,6 +12,7 @@ const CYCLES = ["MONTHLY", "YEARLY"];
 
 export default function AdminRetailer() {
   const ok = useAdminGate();
+  const isSuper = useIsSuperAdmin(ok);
   const { id } = useParams<{ id: string }>();
   const [d, setD] = useState<RetailerDetail | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -67,12 +68,12 @@ export default function AdminRetailer() {
       <div className="card stack">
         <h2>Record payment (UPI / cash)</h2>
         <div className="row">
-          <select value={pay.plan_code} onChange={(e) => setPay({ ...pay, plan_code: e.target.value })}>{PLANS.map((p) => <option key={p}>{p}</option>)}</select>
-          <select value={pay.billing_cycle} onChange={(e) => setPay({ ...pay, billing_cycle: e.target.value })}>{CYCLES.map((c) => <option key={c}>{c}</option>)}</select>
+          <select aria-label="Plan" value={pay.plan_code} onChange={(e) => setPay({ ...pay, plan_code: e.target.value })}>{PLANS.map((p) => <option key={p}>{p}</option>)}</select>
+          <select aria-label="Billing cycle" value={pay.billing_cycle} onChange={(e) => setPay({ ...pay, billing_cycle: e.target.value })}>{CYCLES.map((c) => <option key={c}>{c}</option>)}</select>
         </div>
         <div className="row">
-          <input type="text" placeholder="UTR / receipt no." value={pay.reference} onChange={(e) => setPay({ ...pay, reference: e.target.value })} />
-          <input type="text" inputMode="decimal" placeholder="Amount ₹ (blank = plan price)" value={pay.amount} onChange={(e) => setPay({ ...pay, amount: e.target.value })} />
+          <input type="text" aria-label="UTR / receipt no." placeholder="UTR / receipt no." value={pay.reference} onChange={(e) => setPay({ ...pay, reference: e.target.value })} />
+          <input type="text" inputMode="decimal" aria-label="Amount in rupees" placeholder="Amount ₹ (blank = plan price)" value={pay.amount} onChange={(e) => setPay({ ...pay, amount: e.target.value })} />
         </div>
         <button className="btn" disabled={pay.reference.trim().length < 2} onClick={() => act("Payment", () => post("/payments", {
           plan_code: pay.plan_code, billing_cycle: pay.billing_cycle, reference: pay.reference.trim(),
@@ -84,66 +85,70 @@ export default function AdminRetailer() {
       <div className="card stack">
         <h2>Extend grace period</h2>
         <div className="row">
-          <input type="text" inputMode="numeric" value={graceDays} onChange={(e) => setGraceDays(e.target.value)} />
+          <input type="text" inputMode="numeric" aria-label="Extra grace days" value={graceDays} onChange={(e) => setGraceDays(e.target.value)} />
           <button className="btn" onClick={() => act("Grace", () => post("/grace", { extra_days: Number(graceDays) }))}>+ days</button>
         </div>
       </div>
 
-      <div className="card stack">
-        <h2>Change plan now <span className="note">(SUPER_ADMIN)</span></h2>
-        <div className="row">
-          <select value={planNow} onChange={(e) => setPlanNow(e.target.value)}>{PLANS.map((p) => <option key={p}>{p}</option>)}</select>
-          <button className="btn" onClick={() => confirm(`Change plan to ${planNow} immediately?`) && act("Plan", () => post("/plan", { plan_code: planNow }))}>Change now</button>
-        </div>
-      </div>
-
-      <div className="card stack">
-        <h2>Price override <span className="note">(SUPER_ADMIN)</span></h2>
-        <div className="row">
-          <input type="text" inputMode="decimal" placeholder="₹ (blank = remove)" value={ov.amount} onChange={(e) => setOv({ ...ov, amount: e.target.value })} />
-          <input type="text" placeholder="Reason" value={ov.reason} onChange={(e) => setOv({ ...ov, reason: e.target.value })} />
-        </div>
-        <button className="btn secondary" disabled={ov.reason.trim().length < 3} onClick={() => act("Override", () => post("/price-override", {
-          amount_paise: ov.amount.trim() ? toPaise(ov.amount) : null, reason: ov.reason.trim(),
-        }, "PUT"))}>Save override</button>
-      </div>
-
-      <div className="card stack">
-        <h2>Offers <span className="note">(SUPER_ADMIN)</span></h2>
-        {d.offers.map((o) => (
-          <div key={o.id} className={`prow ${o.revoked_at ? "muted-row" : ""}`}>
-            <div className="info">
-              <b>{o.offer_type === "PERCENT" ? `${o.value}% off` : o.offer_type === "FIXED_DISCOUNT" ? `${rupees(o.value)} off` : `Price ${rupees(o.value)}`}</b>
-              {" "}· {o.plan_code ?? "any plan"} · {o.billing_cycle ?? "any cycle"}
-              <div className="note">{dt(o.valid_from)} → {dt(o.valid_until)} · {o.reason}{o.revoked_at && " · REVOKED"}</div>
-            </div>
-            {!o.revoked_at && <button className="small-btn danger" onClick={() => act("Revoke", () => api(`/admin/retailers/${id}/offers/${o.id}`, { method: "DELETE" }))}>Revoke</button>}
+      {!isSuper && <div className="banner">{VIEW_ONLY_NOTE} (plan, price override, offers)</div>}
+      <fieldset className="plain stack" disabled={!isSuper}>
+        <div className="card stack">
+          <h2>Change plan now <span className="note">(SUPER_ADMIN)</span></h2>
+          <div className="row">
+            <select aria-label="New plan" value={planNow} onChange={(e) => setPlanNow(e.target.value)}>{PLANS.map((p) => <option key={p}>{p}</option>)}</select>
+            <button className="btn" onClick={() => confirm(`Change plan to ${planNow} immediately?`) && act("Plan", () => post("/plan", { plan_code: planNow }))}>Change now</button>
           </div>
-        ))}
-        <div className="row">
-          <select value={offer.offer_type} onChange={(e) => setOffer({ ...offer, offer_type: e.target.value })}>
-            <option value="PERCENT">% off</option><option value="FIXED_DISCOUNT">₹ off</option><option value="CUSTOM_PRICE">Custom price ₹</option>
-          </select>
-          <input type="text" inputMode="decimal" placeholder={offer.offer_type === "PERCENT" ? "Percent" : "₹"} value={offer.value} onChange={(e) => setOffer({ ...offer, value: e.target.value })} />
         </div>
-        <div className="row">
-          <select value={offer.plan_code} onChange={(e) => setOffer({ ...offer, plan_code: e.target.value })}><option value="">Any plan</option>{PLANS.map((p) => <option key={p}>{p}</option>)}</select>
-          <select value={offer.billing_cycle} onChange={(e) => setOffer({ ...offer, billing_cycle: e.target.value })}><option value="">Any cycle</option>{CYCLES.map((c) => <option key={c}>{c}</option>)}</select>
+
+        <div className="card stack">
+          <h2>Price override <span className="note">(SUPER_ADMIN)</span></h2>
+          <div className="row">
+            <input type="text" inputMode="decimal" aria-label="Override price in rupees" placeholder="₹ (blank = remove)" value={ov.amount} onChange={(e) => setOv({ ...ov, amount: e.target.value })} />
+            <input type="text" aria-label="Override reason" placeholder="Reason" value={ov.reason} onChange={(e) => setOv({ ...ov, reason: e.target.value })} />
+          </div>
+          <button className="btn secondary" disabled={ov.reason.trim().length < 3} onClick={() => act("Override", () => post("/price-override", {
+            amount_paise: ov.amount.trim() ? toPaise(ov.amount) : null, reason: ov.reason.trim(),
+          }, "PUT"))}>Save override</button>
         </div>
-        <div className="row">
-          <label className="mini">From<input type="date" value={offer.from} onChange={(e) => setOffer({ ...offer, from: e.target.value })} /></label>
-          <label className="mini">Until<input type="date" value={offer.until} onChange={(e) => setOffer({ ...offer, until: e.target.value })} /></label>
+
+        <div className="card stack">
+          <h2>Offers <span className="note">(SUPER_ADMIN)</span></h2>
+          {d.offers.map((o) => (
+            <div key={o.id} className={`prow ${o.revoked_at ? "muted-row" : ""}`}>
+              <div className="info">
+                <b>{o.offer_type === "PERCENT" ? `${o.value}% off` : o.offer_type === "FIXED_DISCOUNT" ? `${rupees(o.value)} off` : `Price ${rupees(o.value)}`}</b>
+                {" "}· {o.plan_code ?? "any plan"} · {o.billing_cycle ?? "any cycle"}
+                <div className="note">{dt(o.valid_from)} → {dt(o.valid_until)} · {o.reason}{o.revoked_at && " · REVOKED"}</div>
+              </div>
+              {!o.revoked_at && <button className="small-btn danger" onClick={() => act("Revoke", () => api(`/admin/retailers/${id}/offers/${o.id}`, { method: "DELETE" }))}>Revoke</button>}
+            </div>
+          ))}
+          <div className="row">
+            <select aria-label="Offer type" value={offer.offer_type} onChange={(e) => setOffer({ ...offer, offer_type: e.target.value })}>
+              <option value="PERCENT">% off</option><option value="FIXED_DISCOUNT">₹ off</option><option value="CUSTOM_PRICE">Custom price ₹</option>
+            </select>
+            <input type="text" inputMode="decimal" aria-label="Offer value" placeholder={offer.offer_type === "PERCENT" ? "Percent" : "₹"} value={offer.value} onChange={(e) => setOffer({ ...offer, value: e.target.value })} />
+          </div>
+          <div className="row">
+            <select aria-label="Offer plan" value={offer.plan_code} onChange={(e) => setOffer({ ...offer, plan_code: e.target.value })}><option value="">Any plan</option>{PLANS.map((p) => <option key={p}>{p}</option>)}</select>
+            <select aria-label="Offer billing cycle" value={offer.billing_cycle} onChange={(e) => setOffer({ ...offer, billing_cycle: e.target.value })}><option value="">Any cycle</option>{CYCLES.map((c) => <option key={c}>{c}</option>)}</select>
+          </div>
+          <div className="row">
+            <label className="mini">From<input type="date" value={offer.from} onChange={(e) => setOffer({ ...offer, from: e.target.value })} /></label>
+            <label className="mini">Until<input type="date" value={offer.until} onChange={(e) => setOffer({ ...offer, until: e.target.value })} /></label>
+          </div>
+          <input type="text" aria-label="Offer reason" placeholder="Reason" value={offer.reason} onChange={(e) => setOffer({ ...offer, reason: e.target.value })} />
+          <button className="btn secondary" disabled={!offer.value || !offer.from || !offer.until || offer.reason.trim().length < 3}
+            onClick={() => act("Offer", () => post("/offers", {
+              offer_type: offer.offer_type,
+              value: offer.offer_type === "PERCENT" ? Number(offer.value) : toPaise(offer.value),
+              plan_code: offer.plan_code || null, billing_cycle: offer.billing_cycle || null,
+              // dates are IST calendar days
+              valid_from: `${offer.from}T00:00:00+05:30`, valid_until: `${offer.until}T23:59:59+05:30`, reason: offer.reason.trim(),
+            }))}>Create offer</button>
         </div>
-        <input type="text" placeholder="Reason" value={offer.reason} onChange={(e) => setOffer({ ...offer, reason: e.target.value })} />
-        <button className="btn secondary" disabled={!offer.value || !offer.from || !offer.until || offer.reason.trim().length < 3}
-          onClick={() => act("Offer", () => post("/offers", {
-            offer_type: offer.offer_type,
-            value: offer.offer_type === "PERCENT" ? Number(offer.value) : toPaise(offer.value),
-            plan_code: offer.plan_code || null, billing_cycle: offer.billing_cycle || null,
-            // dates are IST calendar days
-            valid_from: `${offer.from}T00:00:00+05:30`, valid_until: `${offer.until}T23:59:59+05:30`, reason: offer.reason.trim(),
-          }))}>Create offer</button>
-      </div>
+
+      </fieldset>
 
       <div className="card stack">
         <h2>Payments</h2>

@@ -53,11 +53,11 @@ export default function MyListingsPage() {
         <div className="fav" style={{ display: "flex", gap: 12, alignItems: "center" }}>
           {avatar ? <img className="mk-avatar" src={avatar} alt="" /> : <div className="mk-avatar" aria-hidden>👤</div>}
           <div className="row" style={{ flex: 1 }}>
-            <label className="btn secondary" aria-disabled={busy}>
+            <button type="button" className="btn secondary" disabled={busy} onClick={() => fileRef.current?.click()}>
               {busy ? t("mk_uploading") : t("mk_changePhoto")}
-              <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" hidden disabled={busy}
-                onChange={(e) => setAvatar(e.target.files?.[0] ?? null)} />
-            </label>
+            </button>
+            <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" hidden tabIndex={-1} aria-hidden
+              disabled={busy} onChange={(e) => setAvatar(e.target.files?.[0] ?? null)} />
             {avatar && <button className="linkbtn" disabled={busy} onClick={() => setAvatar(null)}>{t("mk_removePhoto")}</button>}
           </div>
         </div>
