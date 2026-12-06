@@ -416,3 +416,10 @@
 - The Docker image now uses Python 3.13 like the tests (it used 3.12).
 - Checked: a fresh Python 3.13 environment from the lockfile passes all 409 pytest. README and SPEC §8 updated.
 - Docker is not available in this sandbox, so the image build itself is checked on your machine with `docker compose up --build`.
+
+## Audit fix P11-03 — CI on GitHub
+- New `.github/workflows/ci.yml` runs automatically on every push and pull request.
+- Backend: all pytest on a fresh PostGIS 16 database, installed from the hash-pinned lockfile.
+- Frontend: typecheck, lint, production build and `npm audit` for the packages users get.
+- Secret scan: gitleaks over the whole git history (the check that could not run in this sandbox).
+- No secrets needed; SPEC §12 updated. The first run happens on GitHub after this push.

@@ -437,6 +437,7 @@ Write automated tests (pytest) for all business rules in the service layer. Do n
 
 - Private repo. Add `.gitignore` in the very first commit (`.env`, `__pycache__/`, `venv/`, `node_modules/`, `.next/`, uploads).
 - Never commit secrets (Razorpay keys, JWT secret, DB password, courier/S3 keys). Use `.env` and commit only `.env.example`.
+- CI (audit P11-03): `.github/workflows/ci.yml` runs on every push and pull request: backend pytest on PostGIS 16 with the hash-pinned lockfile, frontend typecheck + lint + production build + `npm audit --omit=dev`, and a gitleaks secret scan of the whole history. A red CI blocks merging.
 - One build step = one branch = one PR (e.g., `step-2-products-and-weekly-swap`). Exception: when the Claude Code session is restricted to one branch, each step goes there as separate commits. Use clear commit messages (`feat: ...`, `fix: ...`).
 - After each step, append a 5-line summary to `CHANGELOG.md`.
 - **Test server (`ENV=staging`, owner decision 2026-12-05)**: for testers before launch, services that are not connected yet are mocked.
