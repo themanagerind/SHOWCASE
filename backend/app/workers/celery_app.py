@@ -24,5 +24,7 @@ celery_app.conf.beat_schedule = {
     "auth-purge-refresh-tokens": {"task": "auth.purge_expired_refresh_tokens", "schedule": crontab(hour=3, minute=50)},
     # Audit P7-01 / SPEC 4.2a: retailer uploads not used by the shop or any of its products after a day are deleted.
     "shops-orphan-photos": {"task": "shops.delete_orphan_photos", "schedule": crontab(hour=3, minute=55)},
+    # Audit P12-02: proves beat + worker are alive (checked by /health/full).
+    "ops-heartbeat": {"task": "ops.heartbeat", "schedule": crontab(minute="*/5")},
     "leads-refresh": {"task": "leads.refresh_all", "schedule": crontab(hour=4, minute=10)},
 }

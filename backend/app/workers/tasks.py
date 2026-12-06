@@ -60,3 +60,13 @@ def purge_expired_refresh_tokens() -> dict:
 def delete_orphan_shop_photos() -> dict:
     with SessionLocal() as db:
         return {"deleted": shop_photo_service.delete_orphans(db)}
+
+
+@celery_app.task(name="ops.heartbeat")
+def heartbeat() -> dict:
+    """Audit P12-02: /health/full reports 'jobs: down' if this has not run for 15 minutes."""
+    from app.core.redis import get_redis
+    from app.services import monitoring
+
+    monitoring.beat(get_redis())
+    return {"ok": True}

@@ -54,6 +54,8 @@ class Settings(BaseSettings):
     # Audit P5-01: requests per minute from one IP address to the API (0 = off). Generous because many mobile users
     # share one IP (carrier NAT); the per-action limits (OTP, bookings, uploads) stay the real guard.
     ip_requests_per_minute: int = 600
+    # Folder where the backup service writes LAST_OK (mounted read-only into the API); /health/full checks it.
+    backup_dir: str | None = None
 
     @field_validator("jwt_secret")
     @classmethod

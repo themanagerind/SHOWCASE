@@ -437,3 +437,10 @@
 - `BACKUP_HOST_DIR` can point at a OneDrive / Google Drive folder, so a copy is also kept off the computer.
 - Backup files can never be committed (`.gitignore`). Simple restore and monthly drill steps are in `docs/BACKUP_RESTORE.md`.
 - Tested on QA: backup ok, failed run leaves no half file, old files deleted, restore gave identical counts. 1 new pytest; SPEC §8 updated.
+
+## Audit fix P12-02 — monitoring of the whole system
+- New `GET /health/full`: database, Redis, background jobs and daily backup. Answers 503 and names the broken part.
+- New job every 5 minutes leaves a heartbeat. If worker or scheduler stop, `/health/full` says `jobs: stale` within 15 minutes.
+- The API can read the backup folder (read-only). A missing backup for 26 hours shows `backup: stale`.
+- `docs/MONITORING.md`: 10-minute setup of a free uptime monitor with SMS/email alerts, and what each status means.
+- 1 new pytest (heartbeat ok/stale, backup off/down/ok/stale, Docker check unaffected); SPEC §8 updated.

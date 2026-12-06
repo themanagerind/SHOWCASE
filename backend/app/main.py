@@ -3,7 +3,6 @@ import ipaddress
 import anyio
 from fastapi import Depends, FastAPI, Request
 from redis import Redis
-from sqlalchemy import text
 from sqlalchemy.orm import Session
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.gzip import GZipMiddleware
@@ -15,6 +14,7 @@ from app.core.config import LOCAL_HOSTS, get_settings
 from app.core.errors import DomainError, RateLimited
 from app.core.redis import get_redis
 from app.db.session import get_db
+from app.services import monitoring
 from app.core import log_privacy, rate_limit
 
 log_privacy.install()  # no GPS / phone numbers / search words in access logs (audit P6-02)
@@ -199,20 +199,22 @@ def health() -> dict:
 
 @app.get("/health/ready", tags=["meta"])
 def health_ready(db: Session = Depends(get_db), redis: Redis = Depends(get_redis)) -> JSONResponse:
-    """Readiness (audit P12-02): the API can really serve, i.e. Postgres and Redis both answer. 503 otherwise, so
-    Docker's healthcheck restarts the container and an uptime monitor can alert. No error text leaks out."""
-    checks = {}
-    try:
-        db.execute(text("SELECT 1"))
-        checks["db"] = "ok"
-    except Exception:  # noqa: BLE001 - any failure means "not ready"
-        checks["db"] = "down"
-    try:
-        redis.ping()
-        checks["redis"] = "ok"
-    except Exception:  # noqa: BLE001
-        checks["redis"] = "down"
-    ok = all(v == "ok" for v in checks.values())
+    """Readiness (audit P12-02): the API can really serve, i.e. Postgres and Redis both answer. 503 otherwise.
+    Used by Docker's healthcheck, so it must not depend on the worker (which waits for the API to be healthy)."""
+    return _health({"db": monitoring.db_status(db), "redis": monitoring.redis_status(redis)})
+
+
+@app.get("/health/full", tags=["meta"])
+def health_full(db: Session = Depends(get_db), redis: Redis = Depends(get_redis)) -> JSONResponse:
+    """For an outside uptime monitor (docs/MONITORING.md): also background jobs (heartbeat every 5 min) and the
+    daily backup (LAST_OK under 26 h, when BACKUP_DIR is mounted). 503 if any part is not ok."""
+    return _health({"db": monitoring.db_status(db), "redis": monitoring.redis_status(redis),
+                    "jobs": monitoring.jobs_status(redis), "backup": monitoring.backup_status(_s.backup_dir)},
+                   allowed={"off"})
+
+
+def _health(checks: dict[str, str], allowed: set[str] = frozenset()) -> JSONResponse:
+    ok = all(v == "ok" or v in allowed for v in checks.values())
     return JSONResponse(status_code=200 if ok else 503, content={"status": "ok" if ok else "down", **checks})
 
 

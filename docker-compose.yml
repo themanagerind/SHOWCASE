@@ -38,6 +38,9 @@ services:
       APP_DB_USER: ${APP_DB_USER:-showcase_app}
       APP_DB_PASSWORD: ${APP_DB_PASSWORD}
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+      BACKUP_DIR: /backups  # read-only: /health/full checks the last good backup (audit P12-02)
+    volumes:
+      - ${BACKUP_HOST_DIR:-./backups}:/backups:ro
     # Behind a reverse proxy, trust X-Forwarded-For ONLY from the proxy (FORWARDED_ALLOW_IPS = its IP/CIDR);
     # otherwise every user shares the proxy IP for rate limits, or (with "*") the header can be forged.
     command: sh -c "alembic upgrade head && python -m scripts.grant_app_role && unset MIGRATION_DATABASE_URL && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --no-server-header --proxy-headers --forwarded-allow-ips=$${FORWARDED_ALLOW_IPS:-127.0.0.1}"
