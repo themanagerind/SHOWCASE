@@ -17,8 +17,8 @@ class OtpRequestOut(BaseModel):
 class OtpVerifyIn(BaseModel):
     phone: str = Field(min_length=10, max_length=20)
     code: str = Field(pattern=r"^\d{4,8}$")
-    # Which account of this phone to open: shoppers/members use CUSTOMER, shop owners RETAILER (separate data).
-    account_type: Literal["CUSTOMER", "RETAILER"] = "CUSTOMER"
+    # Ignored since 2026-12-06 (one login; the server picks the account). Kept so older app versions still work.
+    account_type: Literal["CUSTOMER", "RETAILER"] | None = None
 
 
 class RefreshIn(BaseModel):

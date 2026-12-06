@@ -1,4 +1,4 @@
-"""Separate shop accounts and platform-owner approval (owner decisions 2026-12-06)."""
+"""Approval of shops from the old flow (before retailers were made by the SUPER_ADMIN, 2026-12-06)."""
 import uuid
 
 from sqlalchemy import select
@@ -14,19 +14,6 @@ from tests.factories import product_data
 
 def pending_shop(client, login, db, phone="9876543210", **overrides):
     return create_shop(client, login, phone, plan=None, db=db, approve=False, **overrides)
-
-
-def test_same_phone_gets_two_separate_accounts(client, login, db):
-    customer = login("9876543210", account="CUSTOMER")
-    shop = login("9876543210", account="RETAILER")
-    assert customer["user"]["id"] != shop["user"]["id"]
-    assert (customer["user"]["account_type"], shop["user"]["account_type"]) == ("CUSTOMER", "RETAILER")
-    users = db.scalars(select(User).where(User.phone == "+919876543210")).all()
-    assert {u.account_type for u in users} == {AccountType.CUSTOMER, AccountType.RETAILER}
-    shop_user = next(u for u in users if u.account_type == AccountType.RETAILER)
-    assert db.scalar(select(Customer).where(Customer.user_id == shop_user.id)) is None  # no shopper data
-    r = client.get("/api/v1/customers/me", headers=auth(shop["access_token"]))
-    assert r.status_code == 403 and r.json()["error"] == "customer_account_only"
 
 
 def test_pending_shop_is_hidden_and_prepares_with_the_smallest_plan(client, login, db):
@@ -93,12 +80,3 @@ def test_reject_with_reason_then_resubmit(client, login, db):
         "sharma-electronics"]
     actions = db.scalars(select(SubscriptionAuditLog.action).where(SubscriptionAuditLog.retailer_id == uuid.UUID(shop["id"]))).all()
     assert "shop_rejected" in actions
-
-
-def test_owner_cannot_join_or_review_own_shop_from_customer_account(client, login, db):
-    create_shop(client, login, db=db)
-    customer = login("9876543210", account="CUSTOMER")["access_token"]
-    r = client.post("/api/v1/retailers/sharma-electronics/join", json={"source": "LINK"},
-                    headers=auth(customer))
-    assert r.status_code in (400, 409) and r.json()["error"] == "own_shop"
-    assert db.scalar(select(Retailer).where(Retailer.slug == "sharma-electronics")) is not None

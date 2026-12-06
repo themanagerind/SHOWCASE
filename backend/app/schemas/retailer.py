@@ -158,7 +158,7 @@ class RetailerOwnerOut(RetailerPublicOut):
     max_products: int | None  # None = unlimited (PREMIUM) or no live plan
     customers_count: int
     share_link: str
-    approval_status: str  # PENDING | APPROVED | REJECTED: the shop is online only when APPROVED
+    approval_status: str  # PENDING | APPROVED | REJECTED | SUSPENDED: online only when APPROVED
     rejection_reason: str | None = None
 
 

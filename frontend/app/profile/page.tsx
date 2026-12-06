@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { api, isLoggedIn, logout, type Profile, RADIUS_OPTIONS } from "@/lib/api";
@@ -101,7 +100,7 @@ function ProfileForm() {
         </label>
         <button className="btn" disabled={busy}>{t("save")}</button>
         {msg && <div className={msg.ok ? "success" : "error"}>{msg.text}</div>}
-        <Link className="btn secondary" href="/retailer">🏪 {t("r_ownShopCta")}</Link>
+        <div className="note">🏪 {t("r_ownShopCta")}</div>
         <button type="button" className="btn secondary" onClick={async () => { await logout(); location.href = "/"; }}>
           {t("logout")}
         </button>

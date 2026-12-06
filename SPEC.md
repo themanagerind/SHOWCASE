@@ -26,11 +26,15 @@ Revenue model: SUBSCRIPTION ONLY. No commission. There is NO free plan.
 2. **Retailer**: manages shop profile, products, customers, bookings, wallet, analytics, leads.
 3. **Platform Admin**: manages retailers, plans, trials, pricing, offers, grace periods, couriers, disputes.
 
-**Separate accounts (owner decision 2026-12-06).** A customer and a retailer are two separate accounts, even with the same phone number; their data never mix (`users.phone` is unique per `account_type` CUSTOMER / RETAILER).
-- Shop owners log in at `/retailer/login` (the customer login links to it, and back). The retailer account has only the shop: no wallet, bookings, favourites, profile or marketplace (`customer_account_only`). The customer account has no shop (`retailer_account_only`). The admin role belongs to the customer account.
-- Retailers, and customers who are not THE-MANAGER members, sign up directly on Showcase.
+**Accounts (owner decisions 2026-12-06).** Customer and retailer data live in separate accounts, even with the same phone number; their data never mix (`users.phone` is unique per `account_type` CUSTOMER / RETAILER).
+- **One login and signup for everyone.** Home shows the logo in the centre with **Login** and **Sign up** below; a logged-in person goes straight to their dashboard. Everyone, shop owners too, signs up as a normal user (CUSTOMER account; new users fill in the profile) and gets the **user dashboard** (`/dashboard`: nearby shops, favourites, bookings, wallet, marketplace, profile). The server picks the account at login: a retailer → retailer dashboard (shop form on first login), an admin → `/admin`, everyone else → user dashboard. `/retailer/login` only redirects to `/login`; the app no longer chooses the account (`account_type` in the OTP request is ignored).
+- **Only a SUPER_ADMIN makes a user a retailer** (Admin → Users → a user → "Make retailer", with a confirm; audited `retailer_granted`). The person is then **only a retailer**: login opens the RETAILER account (`users.retailer_granted_at` set); the customer data (points, history) stays saved but is not used. Their old sessions end. Refused while the user is an admin, has an open (RESERVED) booking or has an item on sale in the marketplace; wallet points only show a warning. There is no request button for users: they contact SHOWCASE.
+- The retailer fills in the shop details on first login and the shop is **live at once** (APPROVED, free trial starts); there is no approval queue for new shops.
+- The SUPER_ADMIN can **take the role back** ("Remove retailer role", audited `retailer_revoked`): the shop becomes SUSPENDED (hidden, nothing deleted), sessions end, and the person logs in as a normal user again. Making them a retailer again brings the same shop back.
+- The retailer account has only the shop: no wallet, bookings, favourites, profile or marketplace (`customer_account_only`). The customer account has no shop (`retailer_account_only`). The admin role belongs to the customer account.
+- Customers who are not THE-MANAGER members sign up directly on Showcase.
 - "Your own shop" (no joining, reviewing, booking or rewards at it) means a shop whose account has the same phone number.
-- **Shop approval.** A new shop is PENDING until a SUPER_ADMIN approves it; it is not online (not public, not in discovery or search) until then. While pending the owner can fill in shop details and add products within the smallest plan's limits (BASIC, 5). The free trial starts on approval; a plan can be bought only after approval (`shop_not_approved`). The admin can reject with a reason (3–300 characters) that the owner sees on the dashboard; the owner fixes the details and resubmits (back to PENDING). Approve and reject are audited (`shop_approved`, `shop_rejected`); any admin can see the "Shop approvals" list, only SUPER_ADMIN can decide. Notifications are on the dashboard only for now. Shops that existed before this change are APPROVED, and each moved to a new retailer account with the same phone (migration `0017`).
+- **Old flow (before these decisions).** Shops created earlier through the separate shop-owner signup may still be PENDING/REJECTED: the "Shop approvals" list stays for them (approve / reject with reason / resubmit, audited `shop_approved`, `shop_rejected`; only SUPER_ADMIN decides; the trial starts on approval). Existing shop accounts keep working (migration `0018`).
 
 ## 4. Core Features
 
@@ -277,7 +281,7 @@ People (not businesses) buy and sell their own used items. Showcase only connect
 - **Owner decisions (2026-10-18):**
   - Billing cycles: **monthly or yearly — the retailer chooses**. Yearly default = "4 months free". Prices are **GST-inclusive** (18%, shown separately on the receipt).
   - Payment: **Razorpay** (keys added to `.env` when the account is ready). Until then, and for retailers who pay by UPI/cash, an admin records the payment manually ("Mark paid"). Every payment, either way, is recorded with its period.
-  - Free trial default: **enabled, 30 days, PRO plan**; given once per retailer, started automatically when the platform owner **approves** the shop (§3; before 2026-12-06: when the shop was created).
+  - Free trial default: **enabled, 30 days, PRO plan**; given once per retailer, started automatically when the retailer opens the shop (§3: only a SUPER_ADMIN makes someone a retailer; shops from the old approval flow get it on approval).
   - Trial ending without payment → **GRACE** (default 7 days) → EXPIRED, same as a paid period.
   - **Plan change** (e.g. BASIC → PRO) by the retailer takes effect **from the next renewal** (the paid period starts when the current one ends). An admin can change the plan **immediately**.
   - Paying before the current period/trial ends adds the new period after it (no days lost).
@@ -421,7 +425,7 @@ Write automated tests (pytest) for all business rules in the service layer. Do n
   - THE-MANAGER: the mock server runs next to the app. Razorpay: the free Test Mode keys (no real money).
   - Every page shows a "TEST MODE" strip. Staging keeps the production rules for secrets, database password and CORS.
   - Production (`ENV=prod`) refuses the test login settings and the mock THE-MANAGER key.
-- **Local test accounts (owner request 2026-12-06)**: `python -m scripts.seed_roles` (dev/staging only) creates the demo shops and one account per role: SUPER_ADMIN, SUPPORT, customers with and without points/consent, retailers approved (BASIC/PRO/PREMIUM), pending and rejected, plus spare numbers for new signups; it prints the list and the `TEST_PHONES` value. With `SMS_PROVIDER=test` and `TEST_OTP_CODE` in `.env`, these numbers log in with the fixed code on a local `ENV=dev` too.
+- **Local test accounts (owner request 2026-12-06)**: `python -m scripts.seed_roles` (dev/staging only) creates the demo shops and one account per role: SUPER_ADMIN, SUPPORT, customers with and without points/consent, retailers (BASIC/PRO/PREMIUM), a retailer with no shop yet, a user to try "Make retailer" on, plus spare numbers for new signups; it prints the list and the `TEST_PHONES` value. With `SMS_PROVIDER=test` and `TEST_OTP_CODE` in `.env`, these numbers log in with the fixed code on a local `ENV=dev` too.
 
 ## 13. Working Rules for Claude Code (read every session)
 

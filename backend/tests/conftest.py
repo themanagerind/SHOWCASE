@@ -87,25 +87,44 @@ def frozen():
 
 
 @pytest.fixture
-def login(client, sms):
+def login(client, sms, db):
     """Logs a phone in via the real OTP flow and returns the token response JSON.
 
-    One phone has separate CUSTOMER and RETAILER accounts (owner decision 2026-12-06). A phone that opened a shop
-    in this test (`create_shop`) logs in to its RETAILER account by default; pass `account=` to choose."""
+    The server picks the account (owner decision 2026-12-06): a phone a SUPER_ADMIN made a retailer opens its
+    RETAILER account, any other phone its CUSTOMER account. `account="RETAILER"` first makes the phone a retailer
+    directly in the database (the admin step has its own tests)."""
     retailer_phones: set[str] = set()
 
     def _login(phone: str = "9876543210", account: str | None = None) -> dict:
-        account = account or ("RETAILER" if phone in retailer_phones else "CUSTOMER")
         r = client.post("/api/v1/auth/otp/request", json={"phone": phone})
         assert r.status_code == 200, r.text
         norm = r.json()["phone"]
-        r = client.post("/api/v1/auth/otp/verify",
-                        json={"phone": phone, "code": sms.last_code(norm), "account_type": account})
+        if account == "RETAILER" or (account is None and phone in retailer_phones):
+            make_retailer_user(db, norm)
+        r = client.post("/api/v1/auth/otp/verify", json={"phone": phone, "code": sms.last_code(norm)})
         assert r.status_code == 200, r.text
         return r.json()
 
     _login.retailer_phones = retailer_phones
     return _login
+
+
+def make_retailer_user(db, phone: str):
+    """A RETAILER account the SUPER_ADMIN has granted (no shop yet)."""
+    from sqlalchemy import select
+
+    from app.core import clock
+    from app.models import User
+    from app.models.enums import AccountType
+
+    user = db.scalar(select(User).where(User.phone == phone, User.account_type == AccountType.RETAILER))
+    if user is None:
+        user = User(phone=phone, account_type=AccountType.RETAILER)
+        db.add(user)
+    if user.retailer_granted_at is None:
+        user.retailer_granted_at = clock.now()
+    db.flush()
+    return user
 
 
 def auth(token: str) -> dict:

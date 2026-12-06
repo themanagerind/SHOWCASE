@@ -27,13 +27,14 @@ SHOP = {
 
 
 def create_shop(client, login, phone="9876543210", plan="BASIC", db=None, approve=True, **overrides):
-    """Signs up through the shop-owner login and opens a shop; by default the platform owner has approved it."""
+    """A retailer (made by the SUPER_ADMIN) opens a shop; it is live at once. `approve=False` turns it into a shop
+    from before 2026-12-06 that still waits for approval (the old flow)."""
     login.retailer_phones.add(phone)
     token = login(phone, account="RETAILER")["access_token"]
     r = client.post("/api/v1/retailers", json={**SHOP, **overrides}, headers=auth(token))
     assert r.status_code == 201, r.text
-    if approve and db is not None:
-        db.get(Retailer, uuid.UUID(r.json()["id"])).approval_status = ShopApproval.APPROVED
+    if not approve and db is not None:
+        db.get(Retailer, uuid.UUID(r.json()["id"])).approval_status = ShopApproval.PENDING
         db.flush()
     if plan and db is not None:
         make_subscription(db, db.get(Retailer, uuid.UUID(r.json()["id"])), plan)

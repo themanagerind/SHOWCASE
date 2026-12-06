@@ -157,8 +157,8 @@ def _rows(db: Session, admin: AdminUser, pairs: list[tuple[Customer, User]]) -> 
     wallets = dict(db.execute(select(Wallet.owner_id, Wallet.balance_paise).where(
         Wallet.owner_type == WalletOwnerType.CUSTOMER, Wallet.owner_id.in_(ids))).all())
     phones = [u.phone for _, u in pairs]
-    shop_phones = set(db.scalars(select(User.phone).join(Retailer, Retailer.user_id == User.id).where(
-        User.account_type == AccountType.RETAILER, User.phone.in_(phones), Retailer.deleted_at.is_(None))))
+    shop_phones = set(db.scalars(select(User.phone).where(  # made a retailer by the SUPER_ADMIN
+        User.account_type == AccountType.RETAILER, User.phone.in_(phones), User.retailer_granted_at.is_not(None))))
     return [CustomerRow(id=c.id, name=u.name, phone=_phone(admin, u.phone), city=c.city, pincode=c.pincode,
                         joined_at=c.created_at, signup_source=c.signup_source.value, shops_joined=joined.get(c.id, 0),
                         bookings=bookings.get(c.id, 0), wallet_paise=wallets.get(c.id, 0),
@@ -211,10 +211,22 @@ def customer_detail(db: Session, admin: AdminUser, customer_id: uuid.UUID) -> di
     now = clock.now()
     listings = db.execute(select(MarketListing.status, MarketListing.expires_at)
                           .where(MarketListing.seller_customer_id == customer.id)).all()
+    from app.services import retailer_access_service
+
+    shop = db.execute(select(Retailer.id, Retailer.slug, Retailer.shop_name, Retailer.approval_status)
+                      .join(User, User.id == Retailer.user_id)
+                      .where(User.phone == user.phone, User.account_type == AccountType.RETAILER,
+                             Retailer.deleted_at.is_(None))).first()
+    retailer = {
+        "is_retailer": row.has_shop_account,
+        "shop": {"id": shop[0], "slug": shop[1], "shop_name": shop[2], "approval_status": shop[3].value} if shop else None,
+        "blockers": [] if row.has_shop_account else retailer_access_service.blockers(db, customer, user),
+    }
     if admin.role == AdminRole.SUPER_ADMIN:
         subscription_service.audit(db, admin, "customer_viewed", new={"customer_id": str(customer.id)})
         db.commit()
     return {
+        "retailer": retailer,
         "customer": row,
         "contact_consent": customer.contact_consent,
         "language": user.preferred_language,

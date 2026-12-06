@@ -17,6 +17,7 @@ class ShopApproval(enum.StrEnum):
     PENDING = "PENDING"
     APPROVED = "APPROVED"
     REJECTED = "REJECTED"
+    SUSPENDED = "SUSPENDED"  # the admin took the retailer role back: hidden, nothing deleted (owner decision 2026-12-06)
 
 
 class JoinSource(enum.StrEnum):

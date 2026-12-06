@@ -29,7 +29,7 @@ from app.schemas.subscription import (
     PlanPriceIn,
     PriceOverrideIn,
 )
-from app.services import admin_report_service, product_service, retailer_service, settings_service
+from app.services import admin_report_service, retailer_access_service, product_service, retailer_service, settings_service
 from app.services import subscription_service as subs
 from app.services.payments.gateway import PaymentGateway
 
@@ -303,3 +303,16 @@ def customers(q: str | None = Query(None, max_length=60), limit: int = Query(50,
 def customer(customer_id: uuid.UUID, admin: AdminUser = Depends(any_admin), db: Session = Depends(get_db)):
     d = admin_report_service.customer_detail(db, admin, customer_id)
     return {**d, "customer": CustomerRowOut(**d["customer"].__dict__)}
+
+
+@router.post("/customers/{customer_id}/make-retailer")
+def make_retailer(customer_id: uuid.UUID, admin: AdminUser = Depends(super_admin), db: Session = Depends(get_db)):
+    """Owner decision 2026-12-06: only a SUPER_ADMIN turns a user into a retailer."""
+    retailer_access_service.grant(db, admin, customer_id)
+    return {"is_retailer": True}
+
+
+@router.post("/customers/{customer_id}/remove-retailer")
+def remove_retailer(customer_id: uuid.UUID, admin: AdminUser = Depends(super_admin), db: Session = Depends(get_db)):
+    retailer_access_service.revoke(db, admin, customer_id)
+    return {"is_retailer": False}

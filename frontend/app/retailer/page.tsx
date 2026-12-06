@@ -113,7 +113,7 @@ export default function RetailerDashboard() {
 
       {/* The shop account has no profile page: its devices and logout live here. */}
       <DeviceSessions />
-      <button type="button" className="btn secondary" onClick={async () => { await logout(); location.href = "/retailer/login"; }}>
+      <button type="button" className="btn secondary" onClick={async () => { await logout(); location.href = "/"; }}>
         {t("logout")}
       </button>
     </main>

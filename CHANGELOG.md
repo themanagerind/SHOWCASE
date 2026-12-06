@@ -255,3 +255,10 @@
 - Retailer detail now shows shop activity: products online, customers, bookings by status, rating, address and approval state; the old list moved to `/admin/retailers`.
 - Full phone numbers only for SUPER_ADMIN, and each such view is saved in the audit log; SUPPORT sees masked numbers. Everything here is view only.
 - 3 new tests (379 total): overview counts and access, user masking/search/audit, shop stats.
+
+## One login for everyone; SUPER_ADMIN makes retailers (owner decisions 2026-12-06)
+- Home shows the logo in the centre with Login and Sign up; everyone signs up as a normal user and gets the new user dashboard (`/dashboard`); `/retailer/login` now just redirects to `/login`.
+- Login picks the account on the server: a retailer lands on the shop dashboard, an admin on `/admin`, a user on the dashboard (a new user first fills in the profile).
+- SUPER_ADMIN "Make retailer" / "Remove retailer role" on Admin → Users (audited; refused for admins, open bookings or items on sale; old sessions end). Removing hides the shop as SUSPENDED, nothing deleted.
+- A retailer's shop is live as soon as the form is saved and the free trial starts; the approvals list stays only for shops from the old flow. Migration `0018` (`users.retailer_granted_at`, SUSPENDED).
+- 4 new tests (382 total); test accounts updated (9000000021 = retailer with no shop yet, 9000000022 = user to upgrade).

@@ -39,6 +39,23 @@ def get_or_create_user(db: Session, phone: str, account_type: AccountType = Acco
     return user
 
 
+def account_for_login(db: Session, phone: str) -> User:
+    """One login for everyone (owner decision 2026-12-06): a person a SUPER_ADMIN made a retailer opens their
+    RETAILER account; everyone else is a normal user (CUSTOMER account, created on first login = signup)."""
+    shop_user = db.scalar(select(User).where(User.phone == phone, User.account_type == AccountType.RETAILER,
+                                             User.retailer_granted_at.is_not(None)))
+    if shop_user is not None:
+        if not shop_user.is_active or shop_user.deleted_at is not None:
+            raise Unauthorized("Account disabled", code="account_disabled")
+        return shop_user
+    return get_or_create_user(db, phone, AccountType.CUSTOMER)
+
+
+def revoke_all_sessions(db: Session, user_id: uuid.UUID) -> None:
+    db.execute(update(RefreshToken).where(RefreshToken.user_id == user_id, RefreshToken.revoked_at.is_(None))
+               .values(revoked_at=clock.now()))
+
+
 def _issue(db: Session, user: User, family_id: uuid.UUID, started_at: datetime, user_agent: str | None) -> TokenPair:
     jti = secrets.token_hex(16)
     refresh, expires_at = create_refresh_token(user.id, jti, family_id)
@@ -48,10 +65,9 @@ def _issue(db: Session, user: User, family_id: uuid.UUID, started_at: datetime, 
     return TokenPair(access, refresh, user)
 
 
-def login(db: Session, phone: str, user_agent: str | None = None,
-          account_type: AccountType = AccountType.CUSTOMER) -> TokenPair:
+def login(db: Session, phone: str, user_agent: str | None = None) -> TokenPair:
     """Call only after the OTP has been verified. Starts a new session (one per device/browser)."""
-    user = get_or_create_user(db, phone, account_type)
+    user = account_for_login(db, phone)
     user.last_login_at = clock.now()
     pair = _issue(db, user, uuid.uuid4(), clock.now(), user_agent)
     db.commit()

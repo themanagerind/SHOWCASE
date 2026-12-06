@@ -50,10 +50,10 @@ def make_admin_token(db, login, phone, role):
 
 # ---- retailer side ----------------------------------------------------------------------------
 
-def test_trial_starts_when_the_shop_is_approved(client, login, db):
-    """Owner decision 2026-12-06: no trial while the shop waits for approval; it starts on approval."""
-    set_setting(db, "trial", {"enabled": True, "duration_value": 30, "duration_unit": "days", "plan_code": "PRO"})
+def test_trial_starts_when_an_old_pending_shop_is_approved(client, login, db):
+    """A shop from before 2026-12-06 that waits for approval gets no trial until it is approved."""
     token, shop = create_shop(client, login, db=db, plan=None, approve=False)
+    set_setting(db, "trial", {"enabled": True, "duration_value": 30, "duration_unit": "days", "plan_code": "PRO"})
     assert client.get("/api/v1/subscriptions/me", headers=auth(token)).json()["status"] is None
     assert client.get("/api/v1/retailers/sharma-electronics").status_code == 404  # pending: not online
     admin = make_admin_token(db, login, "9000000001", "SUPER_ADMIN")
@@ -62,6 +62,16 @@ def test_trial_starts_when_the_shop_is_approved(client, login, db):
     me = client.get("/api/v1/subscriptions/me", headers=auth(token)).json()
     assert (me["status"], me["plan_code"]) == ("TRIAL", "PRO")
     assert client.get("/api/v1/retailers/sharma-electronics").status_code == 200  # live during trial
+
+
+def test_trial_starts_when_a_retailer_opens_the_shop(client, login, db):
+    """Owner decision 2026-12-06: the SUPER_ADMIN already chose the retailer, so the shop is live at once."""
+    set_setting(db, "trial", {"enabled": True, "duration_value": 30, "duration_unit": "days", "plan_code": "PRO"})
+    token, shop = create_shop(client, login, db=db, plan=None)
+    assert shop["approval_status"] == "APPROVED"
+    me = client.get("/api/v1/subscriptions/me", headers=auth(token)).json()
+    assert (me["status"], me["plan_code"]) == ("TRIAL", "PRO")
+    assert client.get("/api/v1/retailers/sharma-electronics").status_code == 200
 
 
 def test_plan_options_show_my_prices(client, login, db):

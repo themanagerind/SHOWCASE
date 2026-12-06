@@ -36,12 +36,11 @@ export const isLoggedIn = () => !!read(ACCESS);
 
 /** Shop pages use the shop-owner login; everything else the customer login (separate accounts, 2026-12-06). */
 export function loginPath(next: string, extra = ""): string {
-  const base = next.startsWith("/retailer") ? "/retailer/login" : "/login";
-  return `${base}?${extra}next=${encodeURIComponent(next)}`;
+  return `/login?${extra}next=${encodeURIComponent(next)}`;
 }
 
 /** The login screens themselves never bounce to a login screen. */
-const onLoginPage = () => location.pathname.startsWith("/login") || location.pathname.startsWith("/retailer/login");
+const onLoginPage = () => ["/login", "/signup", "/retailer/login"].some((p) => location.pathname.startsWith(p));
 
 const SESSION_GONE = new Set(["session_ended", "session_expired", "token_reused", "account_disabled"]);
 

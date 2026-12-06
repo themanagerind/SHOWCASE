@@ -37,7 +37,8 @@ def seed(db) -> bool:
     # Shops belong to separate RETAILER accounts (log in at /retailer/login); the same number also gets a
     # customer account for shopping. Demo shops are already approved by the platform owner.
     customer = User(phone="+919876543210", name="Ramesh Sharma")
-    user = User(phone="+919876543210", name="Ramesh Sharma", account_type=AccountType.RETAILER)
+    user = User(phone="+919876543210", name="Ramesh Sharma", account_type=AccountType.RETAILER,
+                retailer_granted_at=clock.now())
     db.add_all([customer, user])
     db.flush()
     db.add(Customer(user_id=customer.id))
@@ -94,7 +95,8 @@ def _paid_subscription(db, shop: Retailer, plan_code: str) -> None:
 
 def _extra_shops(db) -> None:
     for i, (slug, name, category, plan_code, pin, lat, lng, rating) in enumerate(EXTRA_SHOPS):
-        user = User(phone=f"+91900000010{i}", name=name, account_type=AccountType.RETAILER)
+        user = User(phone=f"+91900000010{i}", name=name, account_type=AccountType.RETAILER,
+                    retailer_granted_at=clock.now())
         db.add(user)
         db.flush()
         shop = Retailer(

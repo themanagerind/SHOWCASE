@@ -2,7 +2,7 @@
  * Only same-site paths are allowed as a post-login/profile destination (no open redirect).
  * "/\evil.com", "//evil.com", "/.//evil.com", "https://evil.com" and control characters fall back to `fallback`.
  */
-export function safeNext(next: string | null | undefined, fallback = "/favourites"): string {
+export function safeNext(next: string | null | undefined, fallback = "/dashboard"): string {
   if (!next || !next.startsWith("/") || /[\\\u0000-\u001f]/.test(next)) return fallback;
   try {
     const base = typeof window === "undefined" ? "https://showcase.invalid" : window.location.origin;

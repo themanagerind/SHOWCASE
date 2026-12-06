@@ -294,3 +294,13 @@ fieldset.plain:disabled { opacity: .7; }
 .stat-link { display: block; color: inherit; text-decoration: none; }
 .stat-link:hover, .stat-link:focus-visible { border-color: var(--navy); }
 .stat-link .lbl::after { content: " →"; }
+
+/* Home: the logo in the middle of the screen, Login and Sign up below (owner request 2026-12-06). */
+.home-center { min-height: calc(100vh - 160px); display: flex; flex-direction: column; justify-content: center; }
+.home-actions { width: 100%; max-width: 320px; margin-top: 16px; }
+.home-actions .note { text-align: center; }
+/* User dashboard tiles */
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+.tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 104px;
+  text-align: center; font-weight: 600; color: inherit; text-decoration: none; margin: 0; }
+.tile-icon { font-size: 28px; }

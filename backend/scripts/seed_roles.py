@@ -12,10 +12,9 @@ from sqlalchemy.orm import Session
 from app.core import clock
 from app.core.config import get_settings
 from app.db.session import SessionLocal
-from app.models import AdminUser, Customer, Product, Retailer, RetailerCustomer, User
-from app.models.enums import AccountType, AdminRole, JoinSource, ShopApproval, WalletEntryType, WalletOwnerType
+from app.models import AdminUser, Customer, Retailer, RetailerCustomer, User
+from app.models.enums import AccountType, AdminRole, JoinSource, WalletEntryType, WalletOwnerType
 from app.services import wallet_service
-from app.services.retailer_service import to_point
 from scripts import seed_demo
 
 
@@ -32,13 +31,12 @@ ACCOUNTS: list[Account] = [
     Account("9000000002", "/login", "SUPPORT", "Admin: view only, grace, record payments"),
     Account("9000000011", "/login", "Customer", "Profile done, ₹500 wallet points, Sharma shop in favourites, consent ON"),
     Account("9000000012", "/login", "Customer", "Profile done, no points, consent OFF"),
-    Account("9876543210", "/retailer/login", "Retailer (approved)", "sharma-electronics, BASIC plan, 4 products"),
-    Account("9876543210", "/login", "Customer", "Same number as the Sharma shop: separate customer account"),
-    Account("9000000100", "/retailer/login", "Retailer (approved)", "gupta-kirana, PRO plan (analytics, leads)"),
-    Account("9000000101", "/retailer/login", "Retailer (approved)", "verma-fashion, PREMIUM plan"),
-    Account("9000000102", "/retailer/login", "Retailer (approved)", "jain-mobile, BASIC plan"),
-    Account("9000000021", "/retailer/login", "Retailer (pending)", "patel-general-store, waiting for approval"),
-    Account("9000000022", "/retailer/login", "Retailer (rejected)", "khan-footwear, rejected with a reason; can resubmit"),
+    Account("9876543210", "/login", "Retailer", "sharma-electronics, BASIC plan, 4 products"),
+    Account("9000000100", "/login", "Retailer", "gupta-kirana, PRO plan (analytics, leads)"),
+    Account("9000000101", "/login", "Retailer", "verma-fashion, PREMIUM plan"),
+    Account("9000000102", "/login", "Retailer", "jain-mobile, BASIC plan"),
+    Account("9000000021", "/login", "Retailer (new)", "Made a retailer, no shop yet: first login shows the shop form"),
+    Account("9000000022", "/login", "Customer", "Normal user: try 'Make retailer' on this one in Admin > Users"),
 ]
 NEW_SIGNUP = ["9000000031", "9000000032", "9000000033", "9000000034", "9000000035"]  # no account yet
 
@@ -67,18 +65,12 @@ def _customer(db: Session, phone: str, name: str, *, consent: bool) -> Customer:
     return customer
 
 
-def _waiting_shop(db: Session, phone: str, slug: str, name: str, approval: ShopApproval, reason: str | None) -> None:
+def _new_retailer(db: Session, phone: str, name: str) -> None:
+    """A user the SUPER_ADMIN already made a retailer, who has not filled the shop form yet."""
+    _customer(db, phone, name, consent=False)
     user, _ = _user(db, phone, name, AccountType.RETAILER)
-    if db.scalar(select(Retailer).where(Retailer.user_id == user.id)) is not None:
-        return
-    shop = Retailer(user_id=user.id, slug=slug, shop_name=name, category="General", address_line="Vijay Nagar",
-                    city="indore", pincode="452010", location=to_point(22.7531, 75.8936), whatsapp_number="+91" + phone,
-                    approval_status=approval, rejection_reason=reason,
-                    reviewed_at=clock.now() if approval == ShopApproval.REJECTED else None)
-    db.add(shop)
-    db.flush()
-    db.add(Product(retailer_id=shop.id, name="Sample product", price_paise=19900, wallet_discount_paise=1000,
-                   stock_qty=3, activated_at=clock.now()))  # prepared while waiting (BASIC limits)
+    if user.retailer_granted_at is None:
+        user.retailer_granted_at = clock.now()
 
 
 def seed(db: Session) -> None:
@@ -100,9 +92,8 @@ def seed(db: Session) -> None:
         db.add(RetailerCustomer(retailer_id=sharma.id, customer_id=rich.id, source=JoinSource.LINK, is_favourite=True))
     _customer(db, "9000000012", "Amit Customer", consent=False)
 
-    _waiting_shop(db, "9000000021", "patel-general-store", "Patel General Store", ShopApproval.PENDING, None)
-    _waiting_shop(db, "9000000022", "khan-footwear", "Khan Footwear", ShopApproval.REJECTED,
-                  "Please add the full shop address with a landmark.")
+    _new_retailer(db, "9000000021", "Patel General Store")
+    _customer(db, "9000000022", "Khan Bhai", consent=False)
     db.commit()
 
 

@@ -10,6 +10,10 @@ _seq = itertools.count(1)
 
 def make_user(db, phone: str | None = None, account_type: AccountType = AccountType.CUSTOMER) -> User:
     user = User(phone=phone or f"+9190000{next(_seq):05d}", account_type=account_type)
+    if account_type == AccountType.RETAILER:
+        from app.core import clock
+
+        user.retailer_granted_at = clock.now()  # retailers are made by the SUPER_ADMIN (2026-12-06)
     db.add(user)
     db.flush()
     return user

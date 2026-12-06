@@ -17,7 +17,7 @@ RESERVED_SLUGS = {
     "welcome", "retailer", "favourites", "profile", "offline", "manifest", "sw", "icon", "icons", "events",
     "me", "api", "admin", "app", "login", "logo", "logos", "logout", "signup", "auth", "settings", "shops", "shop", "retailers",
     "discover", "search", "credits", "wallet", "bookings", "orders", "help", "market", "about", "terms", "privacy", "static", "_next",
-    "screenshots", "robots", "sitemap", "not-found",
+    "screenshots", "robots", "sitemap", "not-found", "dashboard",
 }
 
 
@@ -51,7 +51,7 @@ def owned_by_person(db: Session, retailer: Retailer, user_id) -> bool:
 
 
 def require_retailer_account(user: User) -> None:
-    if user.account_type != AccountType.RETAILER:
+    if user.account_type != AccountType.RETAILER or user.retailer_granted_at is None:
         raise Forbidden("Log in as a shop owner to manage a shop", code="retailer_account_only")
 
 
@@ -68,7 +68,10 @@ def _slug_taken(db: Session, slug: str) -> bool:
 
 
 def create(db: Session, user: User, data: dict) -> Retailer:
-    """A new shop starts PENDING: not online, no trial, no plan purchase until an admin approves it."""
+    """Only a person a SUPER_ADMIN made a retailer gets here, so the shop is live at once and the free trial
+    starts (owner decision 2026-12-06; before that a new shop waited for approval)."""
+    from app.services import subscription_service
+
     require_retailer_account(user)
     # SPEC: one phone number = one shop.
     if db.scalar(select(Retailer.id).where(Retailer.user_id == user.id)) is not None:
@@ -79,8 +82,10 @@ def create(db: Session, user: User, data: dict) -> Retailer:
     lat, lng = data.pop("lat"), data.pop("lng")
     data["city"] = normalize_city(data["city"])
     retailer = Retailer(user_id=user.id, slug=slug, location=to_point(lat, lng), **data)
-    retailer.approval_status = ShopApproval.PENDING
+    retailer.approval_status, retailer.reviewed_at = ShopApproval.APPROVED, clock.now()
     db.add(retailer)
+    db.flush()
+    subscription_service.start_trial_if_enabled(db, retailer)
     db.commit()
     db.refresh(user)
     return retailer
@@ -97,6 +102,8 @@ def approve(db: Session, admin: AdminUser, retailer: Retailer) -> Retailer:
 
     if retailer.approval_status == ShopApproval.APPROVED:
         raise Conflict("This shop is already approved", code="already_approved")
+    if retailer.approval_status == ShopApproval.SUSPENDED:  # brought back only with "Make retailer" on the user
+        raise Conflict("This retailer was removed; make the user a retailer again", code="shop_suspended")
     old = retailer.approval_status.value
     retailer.approval_status, retailer.rejection_reason = ShopApproval.APPROVED, None
     retailer.reviewed_at, retailer.reviewed_by_admin_id = clock.now(), admin.id

@@ -21,6 +21,9 @@ class User(Model, SoftDelete):
     preferred_language: Mapped[str] = mapped_column(String(8), default="en", server_default="en")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # RETAILER accounts only: set while a SUPER_ADMIN has made this person a retailer (owner decision 2026-12-06).
+    # Login opens the RETAILER account only while this is set; otherwise the person is a normal user.
+    retailer_granted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     customer: Mapped["Customer | None"] = relationship(back_populates="user", uselist=False)
     retailer: Mapped["Retailer | None"] = relationship(back_populates="user", uselist=False)  # noqa: F821
@@ -30,7 +33,8 @@ class User(Model, SoftDelete):
     def roles(self) -> list[str]:
         roles = []
         if self.account_type == AccountType.RETAILER:
-            return ["retailer"] if self.retailer is not None and self.retailer.deleted_at is None else []
+            granted = self.retailer_granted_at is not None
+            return ["retailer"] if granted and self.retailer is not None and self.retailer.deleted_at is None else []
         if self.customer is not None:
             roles.append("customer")
         if self.admin is not None and self.admin.is_active:

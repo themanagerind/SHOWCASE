@@ -1,9 +1,11 @@
 "use client";
 
-import { Suspense } from "react";
-import LoginForm from "@/components/LoginForm";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 
-/** Shop owners log in here: a separate account from their customer account, even with the same number. */
+/** The separate shop-owner login is gone (owner decision 2026-12-06): one login for everyone. Old links land here. */
 export default function RetailerLoginPage() {
-  return <Suspense><LoginForm account="RETAILER" /></Suspense>;
+  const router = useRouter();
+  useEffect(() => router.replace("/login?next=/retailer"), [router]);
+  return null;
 }
