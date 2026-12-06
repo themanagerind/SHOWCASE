@@ -351,6 +351,7 @@ app/
 - **UI conventions (owner decision 2026-10-18), apply to every current and future screen/dashboard:** headings, navigation links and tabs are shown in CAPITALS. This is one universal setting (`--heading-case` in `frontend/app/globals.css`); new screens must use h1–h4, the shared header/RetailerNav/AdminNav/`.tabs`, or the `ui-heading` class instead of styling headings themselves. Theme: navy blue + white with green accents.
 - Security: OTP rate limiting, input validation, signed media URLs, no secrets in code, audit logs for money-related state changes.
   - QA pass (2026-12-05): the API answers only to its own host names (`ALLOWED_HOSTS`, required on staging/prod). A retailer's payment link must be `https://` to a public host name (no IP address, localhost or intranet name). Admin lists that can grow (flagged reviews, reward-offer participants) come one page at a time (at most 200). JSON answers over 1 KB are gzip-compressed, except login/refresh answers.
+  - Audit 2026-12-06 (DPDP): API access logs keep the path and the names of query parameters but never their values (no GPS, phone numbers or search words in logs).
   - Admin screens: SUPPORT sees every admin page, but the SUPER_ADMIN-only controls (prices, plans, offers, settings) are shown view-only.
 - Money in paise (integers), all timestamps in UTC, display in IST.
 - Dockerized setup (docker-compose: api, postgres+postgis, redis, celery worker/beat), env-based config, OpenAPI docs.

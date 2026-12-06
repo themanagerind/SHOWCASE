@@ -346,3 +346,10 @@
 - Counts run under the customer's wallet row lock, so fast double taps cannot slip past the limit.
 - Clear messages in 8 languages; SPEC §4.4 updated.
 - 5 new pytest (product, shop, expired-not-open, 24-hour limit, HTTP 429).
+
+## Audit fix P6-02 — no GPS or phone numbers in server logs
+- API access logs now show only the path and parameter names, e.g. `/discovery/shops?lat=…&lng=…`.
+- Customer GPS, admin phone searches and search words no longer get stored in logs (DPDP).
+- New `app/core/log_privacy.py` filter on `uvicorn.access`, installed once when the app starts.
+- Checked on a real uvicorn run: the log line shows `lat=…&lng=…&q=…`.
+- 3 new pytest; SPEC §8 updated.

@@ -7,6 +7,9 @@ from fastapi.responses import JSONResponse
 from app.api.v1.router import api_router
 from app.core.config import LOCAL_HOSTS, get_settings
 from app.core.errors import DomainError
+from app.core import log_privacy
+
+log_privacy.install()  # no GPS / phone numbers / search words in access logs (audit P6-02)
 
 _s = get_settings()
 _dev_docs = _s.env in ("dev", "test")  # no public API explorer on a reachable server (staging/prod)
