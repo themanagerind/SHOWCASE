@@ -311,3 +311,10 @@
 - The unused `home_browse` text is removed from the 8 language files.
 - Checked in the browser at 360 px.
 - No backend change; tests unchanged (381).
+
+## Home: "Shops near you" button in capital letters (owner request 2026-12-06)
+- The third main-page button now reads "📍 SHOPS NEAR YOU".
+- Done with CSS (`.home-actions .caps`), so each language keeps its own text.
+- Login and Sign up buttons are unchanged.
+- Checked in the browser at 360 px and 1366 px.
+- No backend change; tests unchanged (381).
