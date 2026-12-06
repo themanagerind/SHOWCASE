@@ -268,3 +268,11 @@ fieldset.plain:disabled { opacity: .7; }
 .status.ld-NEW { background: #fff3d6; color: #7a4b00; }
 .status.ld-CONTACTED { background: #e8eefc; color: var(--navy-2); }
 .status.ld-CONVERTED { background: var(--green-soft); color: var(--green-text); }
+
+/* Dashboard watermark: the SHOWCASE logo, faint, fixed in the middle of the screen over the cards (text stays
+   readable at this opacity); it never catches taps. */
+.brand-watermark {
+  position: fixed; left: 50%; top: 55%; transform: translate(-50%, -50%);
+  width: min(75vw, 440px); height: auto; opacity: .08; pointer-events: none; user-select: none; z-index: 5;
+}
+@media print { .brand-watermark { display: none; } }

@@ -221,7 +221,7 @@ def create_discount_request(db: Session, retailer: Retailer, user: User, phone: 
     customer = db.scalar(select(Customer).join(User, User.id == Customer.user_id).where(
         User.phone == normalize_indian_mobile(phone), Customer.deleted_at.is_(None)))
     if customer is None:
-        raise NotFound("No Showcase customer with this number", code="customer_not_found")
+        raise NotFound("No SHOWCASE customer with this number", code="customer_not_found")
     if customer.user_id == retailer.user_id:
         raise DomainError("You cannot give a discount to yourself", code="own_shop")
     if db.scalar(select(ShopDiscountRequest.id).where(

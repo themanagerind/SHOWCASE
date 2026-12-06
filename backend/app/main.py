@@ -10,7 +10,7 @@ from app.core.errors import DomainError
 
 _s = get_settings()
 _dev_docs = _s.env in ("dev", "test")  # no public API explorer on a reachable server (staging/prod)
-app = FastAPI(title="Showcase API", version="0.1.0", docs_url="/docs" if _dev_docs else None,
+app = FastAPI(title="SHOWCASE API", version="0.1.0", docs_url="/docs" if _dev_docs else None,
               redoc_url="/redoc" if _dev_docs else None, openapi_url="/openapi.json" if _dev_docs else None)
 
 SECURITY_HEADERS = {

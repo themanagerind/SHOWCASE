@@ -25,8 +25,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!data || data === "missing") return {};
   const { shop } = data;
   // Search engines and link previews need a description even when the shop has not written one (QA: SEO 82).
-  const fallback = `${shop.shop_name}: ${title(shop.category)} shop in ${title(shop.city)}. See products, prices and timings on Showcase.`;
-  return { title: `${shop.shop_name} · Showcase`, description: (shop.description?.trim() || fallback).slice(0, 160) };
+  const fallback = `${shop.shop_name}: ${title(shop.category)} shop in ${title(shop.city)}. See products, prices and timings on SHOWCASE.`;
+  return { title: `${shop.shop_name} · SHOWCASE`, description: (shop.description?.trim() || fallback).slice(0, 160) };
 }
 
 export default async function ShopPage({ params, searchParams }: Props) {

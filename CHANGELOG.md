@@ -213,3 +213,10 @@
 - The owner sees pending / rejected-with-reason on the dashboard, edits details and resubmits; the marketplace's "shop owners cannot sell" rule is replaced by "customer accounts only".
 - Migration `0017` moves every existing shop to a new retailer account with the same phone and marks it APPROVED (upgrade, downgrade and re-upgrade checked on QA data).
 - 5 new tests and existing tests moved to shop accounts (374 total); 17 new strings in 8 languages; browser-checked at 360 px (signup, pending, reject, fix and resubmit, approve, same-phone customer account).
+
+## Brand — SHOWCASE in capitals, dashboard logo watermark (owner request 2026-12-06)
+- The app name is now "SHOWCASE" in capitals everywhere: header, all messages in 8 languages (replacing the local-script spelling), page titles, the installed-app name and the offline page.
+- New faint logo watermark on every retailer and admin page (fixed in the middle, never catches taps, hidden when printing).
+- The logo file `frontend/public/logo.png` is still to be added by the owner; until then the watermark shows nothing (no broken image).
+- Service-worker cache bumped to v4 so the offline page picks up the new name.
+- No logic change; 374 backend tests pass, typecheck, lint and build clean.

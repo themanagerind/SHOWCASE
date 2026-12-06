@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import BrandWatermark from "@/components/BrandWatermark";
 import { usePathname } from "next/navigation";
 
 const TABS = [
@@ -16,11 +17,14 @@ const TABS = [
 export default function AdminNav() {
   const path = usePathname();
   return (
+    <>
+    <BrandWatermark />
     <nav className="rnav">
       {TABS.map((t) => {
         const on = t.href === "/admin" ? path === "/admin" || path.startsWith("/admin/retailers") : path.startsWith(t.href);
         return <Link key={t.href} href={t.href} className={on ? "on" : ""}>{t.label}</Link>;
       })}
     </nav>
+    </>
   );
 }

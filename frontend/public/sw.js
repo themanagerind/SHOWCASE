@@ -1,6 +1,6 @@
 // Minimal service worker: network-first for pages, cache fallback when offline, and an offline page for pages
 // that were never opened (QA finding). Full offline caching and push notifications come in step 11.
-const CACHE = "showcase-v3";
+const CACHE = "showcase-v4";
 const OFFLINE = "/offline.html";
 
 self.addEventListener("install", (e) => e.waitUntil(

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import BrandWatermark from "@/components/BrandWatermark";
 import { usePathname } from "next/navigation";
 import { useI18n } from "@/lib/i18n";
 
@@ -20,6 +21,8 @@ export default function RetailerNav() {
   const { t } = useI18n();
   const path = usePathname();
   return (
+    <>
+    <BrandWatermark />
     <nav className="rnav">
       {TABS.map((tab) => {
         const on = tab.href === "/retailer" ? path === "/retailer" : path.startsWith(tab.href);
@@ -28,5 +31,6 @@ export default function RetailerNav() {
         );
       })}
     </nav>
+    </>
   );
 }

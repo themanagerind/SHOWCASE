@@ -7,7 +7,7 @@ import { API_URL } from "@/lib/api";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Showcase",
+  title: "SHOWCASE",
   description: "Your favourite local shops, online",
   manifest: "/manifest.webmanifest",
   icons: { icon: "/icon-192.png", apple: "/icon-192.png" },

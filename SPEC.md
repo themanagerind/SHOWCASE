@@ -338,6 +338,8 @@ app/
 - Money in paise (integers), all timestamps in UTC, display in IST.
 - Dockerized setup (docker-compose: api, postgres+postgis, redis, celery worker/beat), env-based config, OpenAPI docs.
 
+- Brand (owner request 2026-12-06): the app name is written **SHOWCASE** in capitals everywhere, in every language. Retailer and admin dashboard pages carry the SHOWCASE logo as a faint watermark (`public/logo.png`; nothing shows until the file is added).
+
 ## 9. Build Order
 
 1. Project scaffold, DB models and migrations (with PostGIS), auth (OTP+JWT)

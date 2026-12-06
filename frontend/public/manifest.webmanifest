@@ -1,7 +1,7 @@
 {
   "id": "/discover",
-  "name": "Showcase",
-  "short_name": "Showcase",
+  "name": "SHOWCASE",
+  "short_name": "SHOWCASE",
   "description": "Your favourite local shops, online",
   "start_url": "/discover",
   "display": "standalone",
