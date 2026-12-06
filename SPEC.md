@@ -113,6 +113,7 @@ Revenue model: SUBSCRIPTION ONLY. No commission. There is NO free plan.
 - One booking = 1 unit. A customer may hold **multiple bookings, including several of the same product** (owner decision 2026-10-18); each booking deducts its own points and holds its own unit of stock.
 - **In-shop purchase without a prior booking** uses the same flow: at the counter the customer taps "Use wallet discount" (creates the booking) and then "I bought it" (owner decision 2026-10-18).
 - The forfeit job runs every 5 minutes.
+- Only an online shop (Go live ON = APPROVED, not deleted) with a live plan takes new bookings or discount requests (§4.4a); Go live OFF / suspended → `shop_not_live` / `shop_not_approved`. Bookings already made can still be confirmed or cancelled (audit P3-01, 2026-12-06).
 
 ### 4.4a Wallet discount on items that are not listed online (owner decision 2026-10-18)
 

@@ -7,7 +7,7 @@ from sqlalchemy import select
 from app.core import clock
 from app.core.errors import DomainError, Forbidden, NotFound
 from app.models import Booking, Notification, Product, User
-from app.models.enums import BookingStatus, DiscountRequestStatus, WalletEntryType, WalletOwnerType
+from app.models.enums import BookingStatus, DiscountRequestStatus, ShopApproval, WalletEntryType, WalletOwnerType
 from app.services import booking_service as bs
 from app.services import wallet_service as ws
 from tests.factories import make_customer, make_shop
@@ -274,3 +274,27 @@ def test_discount_request_rules(db, setup):
     dead = make_shop(db, plan_code=None)
     with pytest.raises(Forbidden):
         bs.create_discount_request(db, dead, owner(db, dead), phone_of(db, c), 1000, "x item")
+
+
+@pytest.mark.parametrize("status", [ShopApproval.PENDING, ShopApproval.REJECTED, ShopApproval.SUSPENDED])
+def test_shop_not_live_takes_no_bookings_or_discounts_even_with_a_plan(db, frozen, status):
+    """Audit P3-01: Go live OFF / suspended hides the shop, so it must not take new bookings or discounts either."""
+    c = make_customer(db)
+    fund(db, c, 10000)
+    shop = make_shop(db, approval_status=status)  # has an ACTIVE subscription
+    p = make_product(db, shop)
+    with pytest.raises(Forbidden) as e:
+        bs.reserve(db, c, p.id)
+    assert e.value.code == "shop_not_live"
+    with pytest.raises(Forbidden) as e:
+        bs.create_discount_request(db, shop, owner(db, shop), phone_of(db, c), 1000, "x item")
+    assert e.value.code == "shop_not_approved"
+    assert cbal(db, c) == 10000 and db.get(Product, p.id).stock_qty == 2
+
+
+def test_booking_made_while_live_can_still_be_confirmed_after_go_live_off(db, setup):
+    shop, c, p = setup
+    b = bs.reserve(db, c, p.id)
+    shop.approval_status = ShopApproval.PENDING
+    db.flush()
+    assert bs.confirm_purchase(db, c, b.id).status == BookingStatus.PURCHASED

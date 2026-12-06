@@ -332,3 +332,10 @@
 - New plan feature `max_photos` (BASIC 2, PRO 4, PREMIUM 8), editable by SUPER_ADMIN on Admin → Plans; extra photos hidden after a downgrade.
 - Migration `0019` (`shop_photos` table + defaults); a shop can only use its own uploads; 60 uploads/hour.
 - 6 new pytest (compression/EXIF, retailer-only, plan limit, admin change, downgrade, other shop's photo).
+
+## Audit fix P3-01 — no bookings in a shop that is not live
+- New bookings need the shop to be Go live ON (APPROVED, not deleted) as well as a live plan.
+- Discount requests on unlisted items need the same; Go live OFF / suspended shops get `shop_not_approved`.
+- Bookings made while the shop was live can still be confirmed ("I bought it") or cancelled.
+- SPEC §4.4 updated.
+- 4 new pytest (PENDING, REJECTED, SUSPENDED shop with an active plan; confirm after Go live OFF).

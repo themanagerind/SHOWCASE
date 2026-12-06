@@ -23,6 +23,7 @@ from app.models.enums import (
     BookingStatus,
     DiscountRequestStatus,
     NotificationChannel,
+    ShopApproval,
     ShopEventType,
     WalletEntryType,
     WalletOwnerType,
@@ -52,6 +53,12 @@ def _retailer_wallet(db: Session, retailer_id):
     return wallet_service.get_wallet(db, WalletOwnerType.RETAILER, retailer_id, lock=True)
 
 
+def _shop_online(retailer: Retailer) -> bool:
+    """Go live OFF, waiting, rejected, suspended or deleted shops take no new bookings or discounts (audit P3-01).
+    Bookings already made can still be confirmed or cancelled."""
+    return retailer.approval_status == ShopApproval.APPROVED and retailer.deleted_at is None
+
+
 # ---- bookings -----------------------------------------------------------------------------------
 
 def reserve(db: Session, customer: Customer, product_id: uuid.UUID, expected_discount_paise: int | None = None) -> Booking:
@@ -60,7 +67,7 @@ def reserve(db: Session, customer: Customer, product_id: uuid.UUID, expected_dis
     if product is None or not product.is_active or product.deleted_at is not None:
         raise NotFound("Product not found")
     retailer = db.get(Retailer, product.retailer_id)
-    if plan_service.get_live_subscription(db, retailer.id) is None:
+    if not _shop_online(retailer) or plan_service.get_live_subscription(db, retailer.id) is None:
         raise Forbidden("This shop is not taking bookings right now", code="shop_not_live")
     if retailer_service.owned_by_person(db, retailer, customer.user_id):
         raise DomainError("You cannot book from your own shop", code="own_shop")
@@ -214,6 +221,8 @@ def list_for_retailer(db: Session, retailer: Retailer, status: BookingStatus | N
 
 def create_discount_request(db: Session, retailer: Retailer, user: User, phone: str, amount_paise: int,
                             note: str) -> ShopDiscountRequest:
+    if not _shop_online(retailer):
+        raise Forbidden("Your shop is not live", code="shop_not_approved")
     if plan_service.get_live_subscription(db, retailer.id) is None:
         raise Forbidden("An active plan is needed for this", code="subscription_required")
     if amount_paise <= 0:
