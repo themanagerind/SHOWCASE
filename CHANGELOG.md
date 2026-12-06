@@ -283,3 +283,10 @@
 - Scripts without capital letters (Hindi, Bengali, etc.) look the same as before.
 - Checked in the browser at 360 px.
 - No backend change; tests unchanged (381).
+
+## Home: tagline highlighted (owner request 2026-12-06)
+- The capital-letter line under the home logo is now dark navy (the brand colour) and bold, instead of light grey.
+- Slightly larger (15 px) so it reads clearly under the logo.
+- CSS only (`.home-hero .muted`); no other page changes.
+- Checked in the browser at 360 px.
+- No backend change; tests unchanged (381).
