@@ -13,6 +13,7 @@ from app.core.errors import NotFound, Unauthorized
 from app.core.security import create_access_token, create_refresh_token, decode_token
 from app.models import Customer, RefreshToken, User
 from app.models.enums import AccountType
+from app.services import privacy_service
 
 
 @dataclass
@@ -24,6 +25,8 @@ class TokenPair:
 
 def get_or_create_user(db: Session, phone: str, account_type: AccountType = AccountType.CUSTOMER) -> User:
     user = db.scalar(select(User).where(User.phone == phone, User.account_type == account_type))
+    if user is not None and account_type == AccountType.CUSTOMER and privacy_service.on_login(db, user) == "purged":
+        user = None  # deleted more than 120 days ago: the number starts a brand-new account (DPDP, audit P6-01)
     if user is None:
         user = User(phone=phone, account_type=account_type)
         db.add(user)

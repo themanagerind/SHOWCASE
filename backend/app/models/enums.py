@@ -130,6 +130,7 @@ class WalletEntryType(enum.StrEnum):
     REWARD_RESET = "REWARD_RESET"              # - retailer: reset to 0 after a reward payout
     SHOP_DISCOUNT = "SHOP_DISCOUNT"            # - customer: confirmed discount on an unlisted item (SPEC 4.4a)
     SHOP_DISCOUNT_RECEIVED = "SHOP_DISCOUNT_RECEIVED"  # + retailer: same
+    ACCOUNT_DELETED = "ACCOUNT_DELETED"        # - customer: frozen points removed 120 days after account deletion
 
 
 class RedemptionStatus(enum.StrEnum):
@@ -144,6 +145,7 @@ class BookingStatus(enum.StrEnum):
     PURCHASED = "PURCHASED"
     FORFEITED = "FORFEITED"
     CANCELLED_BY_RETAILER = "CANCELLED_BY_RETAILER"
+    CANCELLED_BY_CUSTOMER = "CANCELLED_BY_CUSTOMER"  # customer deleted their account: points returned (DPDP)
 
 
 class DiscountRequestStatus(enum.StrEnum):

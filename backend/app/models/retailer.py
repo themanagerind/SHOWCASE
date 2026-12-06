@@ -55,6 +55,8 @@ class Retailer(Model, SoftDelete):
     rating_avg: Mapped[Decimal] = mapped_column(Numeric(3, 2), default=0, server_default="0")
     rating_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     # Not online until the platform owner approves (owner decision 2026-12-06).
+    # DPDP (audit P6-01): the retailer asked for account deletion; a SUPER_ADMIN handles it.
+    deletion_requested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     approval_status: Mapped[ShopApproval] = mapped_column(
         pg_enum(ShopApproval, "shop_approval"), default=ShopApproval.PENDING, server_default="PENDING")
     rejection_reason: Mapped[str | None] = mapped_column(String(300))

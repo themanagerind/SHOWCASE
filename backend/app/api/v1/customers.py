@@ -1,8 +1,15 @@
+from typing import Literal
+
 from fastapi import APIRouter, Depends, Query
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel
+from redis import Redis
 from sqlalchemy.orm import Session
 
 from app.api.v1.retailers import wa_url
+from app.core import clock, rate_limit
 from app.core.dependencies import get_current_user, require_plan
+from app.core.redis import get_redis
 from app.db.session import get_db
 from app.models import Retailer, RetailerCustomer, User
 from app.models.enums import JoinSource
@@ -14,7 +21,7 @@ from app.schemas.customer import (
     RetailerCustomerOut,
     RetailerCustomerPage,
 )
-from app.services import customer_service
+from app.services import customer_service, privacy_service
 
 router = APIRouter(tags=["customers"])
 
@@ -49,6 +56,39 @@ def my_profile(user: User = Depends(get_current_user), db: Session = Depends(get
 def update_profile(body: CustomerProfileUpdate, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     customer_service.update_profile(db, user, customer_service.get_customer(db, user), body.model_dump(exclude_unset=True))
     return _profile_out(user, db)
+
+
+# ---- DPDP rights (audit P6-01) ------------------------------------------------------------------------------
+
+@router.get("/customers/me/export")
+def export_my_data(user: User = Depends(get_current_user), db: Session = Depends(get_db),
+                   redis: Redis = Depends(get_redis)) -> JSONResponse:
+    """A copy of everything SHOWCASE keeps about me, as a JSON file."""
+    rate_limit.hit(redis, "data_export", str(user.id), 5, 3600)
+    data = privacy_service.export(db, user, customer_service.get_customer(db, user))
+    name = f"showcase-my-data-{clock.now():%Y%m%d}.json"
+    return JSONResponse(data, headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+
+class DeletionPreviewOut(BaseModel):
+    points_paise: int
+    open_bookings: int
+    restore_until: str
+
+
+class DeleteAccountIn(BaseModel):
+    confirm: Literal["DELETE"]  # typed by the person, so a stray tap cannot delete an account
+
+
+@router.get("/customers/me/deletion", response_model=DeletionPreviewOut)
+def deletion_preview(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """What deleting would mean right now: points frozen, open bookings cancelled, restore deadline."""
+    return DeletionPreviewOut(**vars(privacy_service.preview(db, customer_service.get_customer(db, user))))
+
+
+@router.post("/customers/me/delete", status_code=204)
+def delete_my_account(body: DeleteAccountIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    privacy_service.delete_account(db, user, customer_service.get_customer(db, user))
 
 
 @router.get("/customers/me/favourites", response_model=list[FavouriteOut])

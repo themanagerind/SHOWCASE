@@ -444,3 +444,10 @@
 - The API can read the backup folder (read-only). A missing backup for 26 hours shows `backup: stale`.
 - `docs/MONITORING.md`: 10-minute setup of a free uptime monitor with SMS/email alerts, and what each status means.
 - 1 new pytest (heartbeat ok/stale, backup off/down/ok/stale, Docker check unaffected); SPEC §8 updated.
+
+## Audit fix P6-01 (part 1) — download my data, delete my account (owner rules 2026-12-06)
+- Profile → "Your data": download one JSON file with everything SHOWCASE keeps about you; "Delete my account" asks you to type DELETE and shows your points, open bookings and the undo date.
+- Delete = logged out, open bookings cancelled with points back, hidden from shops, marketplace and reviews; points frozen. Logging in again within 120 days brings everything back.
+- After 120 days a daily job removes name, number, address, links, marketplace items and review texts, and sets the points to 0 with a ledger entry; bookings and wallet entries stay as "Deleted user".
+- Migration 0020 (new booking status, ledger type, retailer request column); new strings in 8 languages; SPEC §4.14 + §4.4.
+- 4 new pytest (export only own data + limit; delete/hide/restore at 119 days; purge at 120 days + 1 s with ledger sum 0; late login); checked in Chromium on QA.

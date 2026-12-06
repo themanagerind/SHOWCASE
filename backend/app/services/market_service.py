@@ -16,7 +16,7 @@ from geoalchemy2 import Geography
 from geoalchemy2.elements import WKTElement
 from PIL import Image, ImageOps, UnidentifiedImageError
 from sqlalchemy import Float, and_, cast, delete, func, or_, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, object_session
 
 from app.core import clock, rate_limit
 from app.core.errors import Conflict, DomainError, NotFound
@@ -124,7 +124,12 @@ def _customer(db: Session, user: User, lock: bool = False) -> Customer:
 
 
 def is_live(listing: MarketListing, now: datetime | None = None) -> bool:
-    return listing.status == MarketListingStatus.ACTIVE and listing.expires_at > (now or clock.now())
+    """Also hidden while the seller's account is deleted (120-day window, DPDP audit P6-01)."""
+    if listing.status != MarketListingStatus.ACTIVE or listing.expires_at <= (now or clock.now()):
+        return False
+    session = object_session(listing)
+    return session is None or session.scalar(select(Customer.deleted_at).where(
+        Customer.id == listing.seller_customer_id)) is None
 
 
 def display_status(listing: MarketListing) -> str:
@@ -134,7 +139,9 @@ def display_status(listing: MarketListing) -> str:
 
 
 def _live_filter(now: datetime):
-    return and_(MarketListing.status == MarketListingStatus.ACTIVE, MarketListing.expires_at > now)
+    deleted_sellers = select(Customer.id).where(Customer.deleted_at.is_not(None))
+    return and_(MarketListing.status == MarketListingStatus.ACTIVE, MarketListing.expires_at > now,
+                MarketListing.seller_customer_id.not_in(deleted_sellers))
 
 
 def _count_live(db: Session, customer_id: uuid.UUID, exclude: uuid.UUID | None = None) -> int:

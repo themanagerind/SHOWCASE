@@ -26,5 +26,7 @@ celery_app.conf.beat_schedule = {
     "shops-orphan-photos": {"task": "shops.delete_orphan_photos", "schedule": crontab(hour=3, minute=55)},
     # Audit P12-02: proves beat + worker are alive (checked by /health/full).
     "ops-heartbeat": {"task": "ops.heartbeat", "schedule": crontab(minute="*/5")},
+    # DPDP (audit P6-01): accounts deleted more than 120 days ago are removed for good (02:50 UTC).
+    "privacy-purge-deleted": {"task": "privacy.purge_deleted_accounts", "schedule": crontab(hour=2, minute=50)},
     "leads-refresh": {"task": "leads.refresh_all", "schedule": crontab(hour=4, minute=10)},
 }

@@ -1,7 +1,7 @@
 import { ApiError } from "@/lib/api";
 import type { MessageKey } from "@/lib/messages";
 
-export type BookingStatus = "RESERVED" | "PURCHASED" | "FORFEITED" | "CANCELLED_BY_RETAILER";
+export type BookingStatus = "RESERVED" | "PURCHASED" | "FORFEITED" | "CANCELLED_BY_RETAILER" | "CANCELLED_BY_CUSTOMER";
 export type Booking = {
   id: string; booking_no: string; product_id: string; product_name: string; price_paise: number; discount_paise: number;
   status: BookingStatus; created_at: string; expires_at: string; purchased_at: string | null; forfeited_at: string | null;

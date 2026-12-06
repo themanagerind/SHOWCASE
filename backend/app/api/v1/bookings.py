@@ -66,6 +66,9 @@ class DiscountOut(BaseModel):
     customer_phone: str | None = None
 
 
+DELETED_USER = "Deleted user"
+
+
 def _booking_out(db: Session, b: Booking, for_retailer: bool) -> BookingOut:
     out = BookingOut(id=str(b.id), booking_no=b.booking_no, product_id=str(b.product_id), product_name=b.product_name,
                      price_paise=b.price_paise, discount_paise=b.discount_paise, status=b.status.value,
@@ -74,9 +77,11 @@ def _booking_out(db: Session, b: Booking, for_retailer: bool) -> BookingOut:
     if for_retailer:
         c = db.get(Customer, b.customer_id)
         cu = db.get(User, c.user_id)
-        # Same rule as the customer list (SPEC 4.2): full number only with the customer's contact consent.
-        out.customer_name = cu.name
-        out.customer_phone = cu.phone if c.contact_consent else customer_service.mask_phone(cu.phone)
+        if c.deleted_at is not None:  # deleted account (DPDP, audit P6-01): the shop keeps only the booking record
+            out.customer_name, out.customer_phone = DELETED_USER, None
+        else:  # Same rule as the customer list (SPEC 4.2): full number only with the customer's contact consent.
+            out.customer_name = cu.name
+            out.customer_phone = cu.phone if c.contact_consent else customer_service.mask_phone(cu.phone)
     else:
         r = db.get(Retailer, b.retailer_id)
         out.shop_name, out.shop_slug = r.shop_name, r.slug
@@ -89,8 +94,12 @@ def _discount_out(db: Session, r: ShopDiscountRequest, for_retailer: bool) -> Di
     if for_retailer:
         # Only who and how much — never the customer's wallet balance (SPEC 4.4a). The retailer typed the number;
         # the name is shortened ("Ravi V.") so a number cannot be turned into someone's full name.
-        cu = db.get(User, db.get(Customer, r.customer_id).user_id)
-        out.customer_name, out.customer_phone = review_service.public_name(cu.name), cu.phone
+        c = db.get(Customer, r.customer_id)
+        cu = db.get(User, c.user_id)
+        if c.deleted_at is not None:
+            out.customer_name, out.customer_phone = DELETED_USER, None
+        else:
+            out.customer_name, out.customer_phone = review_service.public_name(cu.name), cu.phone
     else:
         out.shop_name = db.get(Retailer, r.retailer_id).shop_name
     return out

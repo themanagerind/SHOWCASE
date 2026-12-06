@@ -70,3 +70,12 @@ def heartbeat() -> dict:
 
     monitoring.beat(get_redis())
     return {"ok": True}
+
+
+@celery_app.task(name="privacy.purge_deleted_accounts")
+def purge_deleted_accounts() -> dict:
+    """DPDP (audit P6-01): accounts deleted more than 120 days ago are removed for good."""
+    from app.services import privacy_service
+
+    with SessionLocal() as db:
+        return {"purged": privacy_service.purge_expired(db)}

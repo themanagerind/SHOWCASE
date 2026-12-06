@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
 from app.core import clock
@@ -109,8 +109,13 @@ def public_name(name: str | None) -> str:
     return parts[0] if len(parts) == 1 else f"{parts[0]} {parts[-1][0].upper()}."
 
 
+def _name_unless_deleted():
+    """A deleted account's review keeps its stars but shows no name (DPDP, audit P6-01)."""
+    return case((Customer.deleted_at.is_(None), User.name), else_=None)
+
+
 def list_public(db: Session, retailer: Retailer, limit: int = 20) -> list[tuple[Review, str]]:
-    rows = db.execute(select(Review, User.name).join(Customer, Customer.id == Review.customer_id)
+    rows = db.execute(select(Review, _name_unless_deleted()).join(Customer, Customer.id == Review.customer_id)
                       .join(User, User.id == Customer.user_id)
                       .where(Review.retailer_id == retailer.id, Review.is_hidden.is_(False))
                       .order_by(Review.created_at.desc()).limit(limit)).all()
@@ -118,7 +123,7 @@ def list_public(db: Session, retailer: Retailer, limit: int = 20) -> list[tuple[
 
 
 def list_for_retailer(db: Session, retailer: Retailer) -> list[tuple[Review, str]]:
-    rows = db.execute(select(Review, User.name).join(Customer, Customer.id == Review.customer_id)
+    rows = db.execute(select(Review, _name_unless_deleted()).join(Customer, Customer.id == Review.customer_id)
                       .join(User, User.id == Customer.user_id)
                       .where(Review.retailer_id == retailer.id).order_by(Review.created_at.desc()).limit(200)).all()
     return [(r, public_name(n)) for r, n in rows]

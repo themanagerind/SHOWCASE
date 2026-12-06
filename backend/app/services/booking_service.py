@@ -191,6 +191,32 @@ def cancel_by_retailer(db: Session, retailer: Retailer, booking_id: uuid.UUID, r
     return booking
 
 
+def close_for_deleted_account(db: Session, customer: Customer, now: datetime) -> int:
+    """DPDP account deletion (audit P6-01): the customer's open bookings end now. Still valid -> cancelled with
+    the points returned to the (frozen) wallet and the stock released; already past 24h -> forfeited as usual.
+    Waiting discount requests are declined. Caller commits."""
+    n = 0
+    for booking in db.scalars(select(Booking).where(Booking.customer_id == customer.id,
+                                                    Booking.status == BookingStatus.RESERVED)
+                              .with_for_update().execution_options(populate_existing=True)):
+        n += 1
+        if now >= booking.expires_at:
+            _forfeit(db, booking, now)
+            continue
+        booking.status, booking.cancelled_at = BookingStatus.CANCELLED_BY_CUSTOMER, now
+        booking.cancel_reason = "Customer deleted their account"
+        _release_stock(db, booking)
+        wallet_service.post(db, _customer_wallet(db, customer.id), WalletEntryType.BOOKING_CANCEL_REFUND,
+                            booking.discount_paise, reference_type="booking", reference_id=booking.id,
+                            note=f"{booking.booking_no} · account deleted", user_id=customer.user_id)
+        _notify(db, db.get(Retailer, booking.retailer_id).user_id, "booking_cancelled_by_customer",
+                {"booking_no": booking.booking_no}, f"booking:{booking.id}:cancelled_by_customer")
+    db.execute(update(ShopDiscountRequest).where(
+        ShopDiscountRequest.customer_id == customer.id, ShopDiscountRequest.status == DiscountRequestStatus.PENDING)
+        .values(status=DiscountRequestStatus.DECLINED, responded_at=now))
+    return n
+
+
 def forfeit_expired(db: Session, now: datetime | None = None) -> int:
     """Job (every 5 minutes): RESERVED bookings past 24h are forfeited. Idempotent."""
     now = now or clock.now()

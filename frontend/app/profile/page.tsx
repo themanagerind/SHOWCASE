@@ -6,6 +6,7 @@ import { api, isLoggedIn, logout, type Profile, RADIUS_OPTIONS } from "@/lib/api
 import DeviceSessions from "@/components/DeviceSessions";
 import { PageLoading } from "@/components/LoadError";
 import MarketEntryCard from "@/components/MarketEntryCard";
+import PrivacyCard from "@/components/PrivacyCard";
 import { useI18n } from "@/lib/i18n";
 import { errorKey } from "@/lib/errors";
 import { safeNext } from "@/lib/safe-next";
@@ -107,6 +108,7 @@ function ProfileForm() {
       </form>
       <DeviceSessions />
       <MarketEntryCard />
+      <PrivacyCard />
     </main>
   );
 }

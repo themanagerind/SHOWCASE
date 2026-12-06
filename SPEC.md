@@ -108,6 +108,7 @@ Revenue model: SUBSCRIPTION ONLY. No commission. There is NO free plan.
   - `RESERVED → PURCHASED`: customer buys the product at the shop and **the CUSTOMER confirms it by tapping "I bought it" in their app** (owner decision 2026-10-18; no code, and the retailer cannot mark a booking purchased — this prevents retailers claiming points for sales that did not happen). The booking's points become the purchase discount (not deducted again): customer pays price − discount at the shop, and the points are credited to the retailer's wallet.
   - `RESERVED → FORFEITED`: customer does not buy. The points disappear (credited to nobody), but the full record stays visible to customer, retailer and admin.
   - `RESERVED → CANCELLED_BY_RETAILER`: retailer cannot honour the booking (e.g. out of stock). The points ARE returned to the customer's wallet (the customer did nothing wrong).
+  - `RESERVED → CANCELLED_BY_CUSTOMER`: only when the customer deletes their account (§4.14); points returned to the (frozen) wallet, stock released.
 - A reservation is valid for **24 hours** from creation. If not PURCHASED by then, a Celery job marks it FORFEITED (idempotent; the boundary is exact: at 24h 00m it is forfeited).
 - A reservation holds 1 unit of stock (per quantity booked); stock is released on FORFEITED or CANCELLED_BY_RETAILER, and consumed on PURCHASED. No stock → cannot reserve.
 - The platform never handles the shop payment.
@@ -281,6 +282,16 @@ People (not businesses) buy and sell their own used items. Showcase only connect
   - The public profile shows the full name as the user saved it, the photo, city, member since, number of items sold/bought and active listings. A user must have a name in their profile before listing.
   - Search sorts by newest by default (also nearest, price low→high, high→low); own listings are not shown in search (they are in "My listings"). Sold, expired and removed items are visible to nobody, the seller included.
   - Seller actions: edit (title, description, category, price, condition, photo; not location), mark Sold, remove. No renewal: expired items are deleted and listed again (owner decision 2026-12-06).
+
+### 4.14 Privacy rights — DPDP Act 2023 (owner decisions 2026-12-06, audit P6-01)
+
+- **Download my data** (Profile → "Your data"): `GET /customers/me/export` gives one JSON file with everything kept about the person: account, profile/address/location, consent, shops joined, bookings, shop discounts, wallet balance and entries, code redemptions (masked code), reviews, marketplace items, logins. 5 per hour.
+- **Delete my account** (customers only): `GET /customers/me/deletion` shows what will happen; `POST /customers/me/delete` with `{"confirm": "DELETE"}` (typed by the person).
+  - At once: logged out everywhere; open bookings cancelled (`CANCELLED_BY_CUSTOMER`, points back into the wallet, stock released; already past 24h → forfeited as usual); waiting discount requests declined; the person is hidden — not in shops' customer lists or leads, marketplace items not shown, reviews show no name, shops see bookings as "Deleted user" without a number. Wallet points are kept **frozen**.
+  - **Within 120 days**: logging in with the same number brings everything back, points included (cancelled bookings stay cancelled).
+  - **After 120 days** (daily job 02:50 UTC, or at the next login if earlier): name, number, address, location and consent, shop links/favourites, leads, marketplace items and photos, review texts, notifications and login rows are removed; frozen points are set to 0 with an `ACCOUNT_DELETED` ledger entry. Bookings, wallet entries and review stars stay as "Deleted user" so shop and money records add up. The same number then signs up as a new account.
+- **Retailers** do not delete themselves: they send a deletion request and a SUPER_ADMIN handles it (plan, payments, bookings).
+- A privacy notice page (`/privacy`) with the Grievance Officer contact is linked from the profile and signup. Its legal text and the contact are supplied by the owner/lawyer; production launch waits for them.
 
 ## 5. Subscription System (Admin-controlled)
 
