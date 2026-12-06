@@ -12,7 +12,7 @@ from app.models import Customer, Plan, Product, Retailer, Subscription, User
 from app.core import clock
 from app.core.dates import add_months
 from app.models import SubscriptionPayment
-from app.models.enums import BillingPeriod, SubscriptionPaymentStatus, SubscriptionStatus
+from app.models.enums import AccountType, BillingPeriod, ShopApproval, SubscriptionPaymentStatus, SubscriptionStatus
 from app.services.retailer_service import to_point
 
 PRODUCTS = [
@@ -30,12 +30,15 @@ def main() -> None:
         if db.scalar(select(Retailer).where(Retailer.slug == "sharma-electronics")):
             print("demo shop already exists")
             return
-        user = User(phone="+919876543210", name="Ramesh Sharma")
-        db.add(user)
+        # Shops belong to separate RETAILER accounts (log in at /retailer/login); the same number also gets a
+        # customer account for shopping. Demo shops are already approved by the platform owner.
+        customer = User(phone="+919876543210", name="Ramesh Sharma")
+        user = User(phone="+919876543210", name="Ramesh Sharma", account_type=AccountType.RETAILER)
+        db.add_all([customer, user])
         db.flush()
-        db.add(Customer(user_id=user.id))
+        db.add(Customer(user_id=customer.id))
         shop = Retailer(
-            user_id=user.id, slug="sharma-electronics", shop_name="शर्मा इलेक्ट्रॉनिक्स", category="Electronics",
+            user_id=user.id, approval_status=ShopApproval.APPROVED, slug="sharma-electronics", shop_name="शर्मा इलेक्ट्रॉनिक्स", category="Electronics",
             description="टीवी, पंखे, मिक्सर और हर तरह का इलेक्ट्रॉनिक सामान — भरोसे के साथ 25 साल से।",
             address_line="12, एम.जी. रोड, राजवाड़ा के पास", city="indore", state="Madhya Pradesh", pincode="452001",
             location=to_point(22.7196, 75.8577), timings={"mon": [["10:00", "20:00"]], "sun": [["11:00", "14:00"]]},
@@ -87,11 +90,11 @@ def _paid_subscription(db, shop: Retailer, plan_code: str) -> None:
 
 def _extra_shops(db) -> None:
     for i, (slug, name, category, plan_code, pin, lat, lng, rating) in enumerate(EXTRA_SHOPS):
-        user = User(phone=f"+91900000010{i}", name=name)
+        user = User(phone=f"+91900000010{i}", name=name, account_type=AccountType.RETAILER)
         db.add(user)
         db.flush()
         shop = Retailer(
-            user_id=user.id, slug=slug, shop_name=name, category=category,
+            user_id=user.id, approval_status=ShopApproval.APPROVED, slug=slug, shop_name=name, category=category,
             address_line="Chandni Chowk" if pin.startswith("110") else "Indore",
             city="delhi" if pin.startswith("110") else "indore",
             pincode=pin, location=to_point(lat, lng), rating_avg=rating, rating_count=20 + i,

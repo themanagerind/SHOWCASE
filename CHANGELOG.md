@@ -227,3 +227,10 @@
 - New public `GET /api/v1/brand` returns the chosen logo; the watermark loads it (remembered on the device so the next page shows it at once).
 - Only known logo names are accepted (`invalid_setting` otherwise); "logos" is a reserved shop link.
 - 1 new test (375 total); browser-checked at 360 px: switching the logo changes the retailer and admin watermark.
+
+## Fix — demo data after separate accounts
+- `scripts.seed_demo` now puts each demo shop on a RETAILER account (log in at `/retailer/login`) and marks it APPROVED; the Sharma number also gets a customer account.
+- Before this fix the demo shops were created PENDING on customer accounts, so they did not show online and their owners could not log in to them.
+- Checked on the QA database: `/sharma-electronics` and `/gupta-kirana` load, and +919876543210 has one customer and one retailer account.
+- No app code change; 375 backend tests pass.
+- Found while writing the Docker steps for local testing on Windows.
