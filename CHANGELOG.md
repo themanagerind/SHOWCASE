@@ -360,3 +360,10 @@
 - The web app already hid `x-powered-by`.
 - 1 new pytest checks that the compose command keeps the flag.
 - SPEC §8 updated.
+
+## Audit fix P12-02 (part) — readiness check and auto restart
+- New `GET /health/ready`: answers 200 only when Postgres and Redis both work. Otherwise it answers 503 and gives no internal details.
+- `docker-compose.yml`: every service has `restart: unless-stopped`, so it comes back after a crash or a server reboot.
+- API and Redis have healthchecks; the API waits for healthy Postgres and Redis.
+- Monitoring and alerts come in a later fix (B list).
+- 3 new pytest (ready ok, Redis down → 503 without leaking details, compose policy); SPEC §8 updated.

@@ -356,6 +356,7 @@ app/
   - Admin screens: SUPPORT sees every admin page, but the SUPER_ADMIN-only controls (prices, plans, offers, settings) are shown view-only.
 - Money in paise (integers), all timestamps in UTC, display in IST.
 - Dockerized setup (docker-compose: api, postgres+postgis, redis, celery worker/beat), env-based config, OpenAPI docs.
+  - Health (audit P12-02): `GET /health` = process alive; `GET /health/ready` = Postgres and Redis both answer (200, else 503 with only `ok`/`down` per part). Every compose service has `restart: unless-stopped`; the API container's healthcheck uses `/health/ready`, and the API starts only after Postgres and Redis are healthy. Plain Docker marks an unhealthy container but does not restart it; an uptime monitor on `/health/ready` alerts for that.
 
 - Brand (owner request 2026-12-06): the app name is written **SHOWCASE** in capitals everywhere, in every language. The home page shows the logo centred in its first card, and retailer and admin dashboard pages carry it as a faint watermark (files in `public/logos/`: `gadgets` (default) and `fashion`). A SUPER_ADMIN picks the logo in admin Settings (setting `brand`, audited); the app reads it from the public `GET /api/v1/brand`.
 

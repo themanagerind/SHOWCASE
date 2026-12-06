@@ -1,4 +1,7 @@
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
+from redis import Redis
+from sqlalchemy import text
+from sqlalchemy.orm import Session
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.gzip import GZipMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -7,6 +10,8 @@ from fastapi.responses import JSONResponse
 from app.api.v1.router import api_router
 from app.core.config import LOCAL_HOSTS, get_settings
 from app.core.errors import DomainError
+from app.core.redis import get_redis
+from app.db.session import get_db
 from app.core import log_privacy
 
 log_privacy.install()  # no GPS / phone numbers / search words in access logs (audit P6-02)
@@ -138,7 +143,27 @@ def domain_error_handler(_: Request, exc: DomainError) -> JSONResponse:
 
 @app.get("/health", tags=["meta"])
 def health() -> dict:
+    """Liveness: the process answers. Cheap, for load balancers."""
     return {"status": "ok"}
+
+
+@app.get("/health/ready", tags=["meta"])
+def health_ready(db: Session = Depends(get_db), redis: Redis = Depends(get_redis)) -> JSONResponse:
+    """Readiness (audit P12-02): the API can really serve, i.e. Postgres and Redis both answer. 503 otherwise, so
+    Docker's healthcheck restarts the container and an uptime monitor can alert. No error text leaks out."""
+    checks = {}
+    try:
+        db.execute(text("SELECT 1"))
+        checks["db"] = "ok"
+    except Exception:  # noqa: BLE001 - any failure means "not ready"
+        checks["db"] = "down"
+    try:
+        redis.ping()
+        checks["redis"] = "ok"
+    except Exception:  # noqa: BLE001
+        checks["redis"] = "down"
+    ok = all(v == "ok" for v in checks.values())
+    return JSONResponse(status_code=200 if ok else 503, content={"status": "ok" if ok else "down", **checks})
 
 
 @app.get("/api/v1/app-info", tags=["meta"])

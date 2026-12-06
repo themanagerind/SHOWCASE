@@ -121,3 +121,16 @@ def test_api_container_hides_server_banner():
     compose = (Path(__file__).resolve().parents[3] / "docker-compose.yml").read_text()
     api_cmd = next(line for line in compose.splitlines() if "uvicorn app.main:app" in line)
     assert "--no-server-header" in api_cmd
+
+
+def test_compose_restarts_services_and_checks_api_readiness():
+    """Audit P12-02: every service restarts after a crash/reboot; the API healthcheck uses /health/ready."""
+    from pathlib import Path
+
+    import yaml
+
+    compose = yaml.safe_load((Path(__file__).resolve().parents[3] / "docker-compose.yml").read_text())
+    services = compose["services"]
+    assert all(s.get("restart") == "unless-stopped" for s in services.values())
+    assert "/health/ready" in " ".join(services["api"]["healthcheck"]["test"])
+    assert services["api"]["depends_on"]["redis"]["condition"] == "service_healthy"
