@@ -502,7 +502,6 @@ const bn: Messages = {
   su_haveAccount: "আগে থেকেই অ্যাকাউন্ট আছে? লগইন করুন",
   su_noAccount: "নতুন? সাইন আপ করুন",
   db_title: "আমার ড্যাশবোর্ড",
-  home_browse: "শুধু দেখছেন? কাছের দোকান দেখুন",
 };
 
 export default bn;

@@ -502,7 +502,6 @@ const gu: Messages = {
   su_haveAccount: "પહેલેથી એકાઉન્ટ છે? લૉગિન કરો",
   su_noAccount: "નવા છો? સાઇન અપ કરો",
   db_title: "મારું ડેશબોર્ડ",
-  home_browse: "ફક્ત જોઈ રહ્યા છો? નજીકની દુકાનો જુઓ",
 };
 
 export default gu;

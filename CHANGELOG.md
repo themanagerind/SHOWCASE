@@ -304,3 +304,10 @@
 - The page title in the browser tab still says SHOWCASE.
 - Checked in the browser at 360 px (home and nearby shops).
 - No backend change; tests unchanged (381).
+
+## Home: big "Shops near you" button (owner request 2026-12-06)
+- The small "Just looking? See shops near you" link on the main page is now a third big button under Sign up: "📍 Shops near you".
+- It opens the nearby shops page, as before; the button text uses the existing translated `discover` key in all 8 languages.
+- The unused `home_browse` text is removed from the 8 language files.
+- Checked in the browser at 360 px.
+- No backend change; tests unchanged (381).

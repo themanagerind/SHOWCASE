@@ -503,7 +503,6 @@ const or: Messages = {
   su_haveAccount: "ଆଗରୁ ଖାତା ଅଛି? ଲଗଇନ୍ କରନ୍ତୁ",
   su_noAccount: "ନୂଆ କି? ସାଇନ୍ ଅପ୍ କରନ୍ତୁ",
   db_title: "ମୋ ଡ୍ୟାସବୋର୍ଡ",
-  home_browse: "କେବଳ ଦେଖୁଛନ୍ତି? ପାଖ ଦୋକାନ ଦେଖନ୍ତୁ",
 };
 
 export default or;

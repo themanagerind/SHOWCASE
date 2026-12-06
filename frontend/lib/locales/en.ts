@@ -501,7 +501,6 @@ const en = {
   su_haveAccount: "Already have an account? Login",
   su_noAccount: "New here? Sign up",
   db_title: "My dashboard",
-  home_browse: "Just looking? See shops near you",
 };
 
 export default en;

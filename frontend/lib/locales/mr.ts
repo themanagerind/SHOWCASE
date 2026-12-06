@@ -502,7 +502,6 @@ const mr: Messages = {
   su_haveAccount: "आधीच खाते आहे? लॉगिन करा",
   su_noAccount: "नवीन आहात? साइन अप करा",
   db_title: "माझा डॅशबोर्ड",
-  home_browse: "फक्त पाहताय? जवळची दुकाने पहा",
 };
 
 export default mr;

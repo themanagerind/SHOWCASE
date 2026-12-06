@@ -502,7 +502,6 @@ const kn: Messages = {
   su_haveAccount: "ಈಗಾಗಲೇ ಖಾತೆ ಇದೆಯೇ? ಲಾಗಿನ್ ಮಾಡಿ",
   su_noAccount: "ಹೊಸಬರೇ? ಸೈನ್ ಅಪ್ ಮಾಡಿ",
   db_title: "ನನ್ನ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್",
-  home_browse: "ಸುಮ್ಮನೆ ನೋಡುತ್ತಿದ್ದೀರಾ? ಹತ್ತಿರದ ಅಂಗಡಿಗಳನ್ನು ನೋಡಿ",
 };
 
 export default kn;

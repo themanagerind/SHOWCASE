@@ -502,7 +502,6 @@ const te: Messages = {
   su_haveAccount: "ఇప్పటికే ఖాతా ఉందా? లాగిన్ చేయండి",
   su_noAccount: "కొత్తవారా? సైన్ అప్ చేయండి",
   db_title: "నా డ్యాష్‌బోర్డ్",
-  home_browse: "చూస్తున్నారా? దగ్గరి దుకాణాలు చూడండి",
 };
 
 export default te;

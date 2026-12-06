@@ -502,7 +502,6 @@ const hi: Messages = {
   su_haveAccount: "पहले से अकाउंट है? लॉगिन करें",
   su_noAccount: "नए हैं? साइन अप करें",
   db_title: "मेरा डैशबोर्ड",
-  home_browse: "बस देख रहे हैं? पास की दुकानें देखें",
 };
 
 export default hi;

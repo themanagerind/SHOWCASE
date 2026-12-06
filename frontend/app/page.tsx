@@ -31,7 +31,7 @@ export default function Home() {
           <div className="stack home-actions">
             <Link className="btn" href="/login">{t("login")}</Link>
             <Link className="btn secondary" href="/signup">{t("signup")}</Link>
-            <Link className="note" href="/discover">{t("home_browse")} →</Link>
+            <Link className="btn secondary" href="/discover">📍 {t("discover")}</Link>
           </div>
         )}
       </div>
