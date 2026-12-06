@@ -44,7 +44,10 @@ Testers log in with a listed number and the fixed code; any other number is refu
 
 ```bash
 cd backend
-python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"
+python3.13 -m venv .venv && .venv/bin/pip install --require-hashes -r requirements-dev.lock
+# requirements*.lock pin the exact, hash-checked versions the tests pass with (Docker uses requirements.lock).
+# After changing pyproject.toml: uv pip compile pyproject.toml --python-version 3.13 --generate-hashes -o requirements.lock
+#   (and with --extra dev -o requirements-dev.lock), then run the tests.
 .venv/bin/alembic upgrade head
 .venv/bin/uvicorn app.main:app --reload --port 8001
 ```

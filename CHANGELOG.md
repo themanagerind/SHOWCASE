@@ -409,3 +409,10 @@
 - Lighthouse (home, mobile): performance 75 → 90–91, layout shift (CLS) 0.18 → 0.055, page weight 482 KB → 305 KB.
 - `/api/v1/brand` returns `.webp`; the pytest brand checks were updated.
 - SPEC §8 (brand) updated.
+
+## Audit fix P11-02 — backend lockfile and one Python version
+- New `backend/requirements.lock` and `requirements-dev.lock`: exact versions with download hashes, the same versions the tests passed with.
+- The Docker image installs with `--require-hashes`, so every build is the same and a tampered package is refused.
+- The Docker image now uses Python 3.13 like the tests (it used 3.12).
+- Checked: a fresh Python 3.13 environment from the lockfile passes all 409 pytest. README and SPEC §8 updated.
+- Docker is not available in this sandbox, so the image build itself is checked on your machine with `docker compose up --build`.
