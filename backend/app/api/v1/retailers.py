@@ -10,9 +10,10 @@ from sqlalchemy.orm import Session
 
 from app.core import clock
 from app.core.config import get_settings
-from app.core.dependencies import get_current_retailer, get_current_user, require_plan
+from app.core.dependencies import get_current_retailer, get_current_user, require_plan, require_plan_or_pending
 from app.db.session import get_db
 from app.models import Retailer, Subscription, User
+from app.models.enums import ShopApproval
 from app.schemas.retailer import (
     KeepIn,
     ProductCreate,
@@ -60,20 +61,23 @@ def _public_out(retailer: Retailer) -> RetailerPublicOut:
 def _owner_out(db: Session, retailer: Retailer) -> RetailerOwnerOut:
     sub = plan_service.get_live_subscription(db, retailer.id)
     features = plan_service.PlanFeatures.from_plan(sub.plan) if sub else None
+    pending = retailer.approval_status != ShopApproval.APPROVED
+    product_limits = plan_service.product_features(db, retailer) if pending and sub is None else features
     locked = product_service.is_locked(retailer, features, clock.now()) if retailer.first_swap_done else False
     return RetailerOwnerOut(
         **_public_out(retailer).model_dump(),
         id=retailer.id,
         plan_code=features.code if features else None, subscription_status=sub.status.value if sub else None,
         products_locked_until=retailer.products_locked_until if locked else None,
-        can_change_products_now=features is not None and not locked,
+        can_change_products_now=product_limits is not None and not locked,
         swap_locks=features.weekly_swap if features else True,
         first_listing_free=not retailer.first_swap_done,
         active_products=product_service.active_count(db, retailer.id),
-        max_products=features.max_products if features else None,
+        max_products=product_limits.max_products if product_limits else None,
         customers_count=customer_service.count_customers(db, retailer),
         share_link=_share_link(retailer, "link"),
         plan_expired=sub is None and db.scalar(select(Subscription.id).where(Subscription.retailer_id == retailer.id)) is not None,
+        approval_status=retailer.approval_status.value, rejection_reason=retailer.rejection_reason,
     )
 
 
@@ -102,6 +106,12 @@ def update_shop(body: RetailerUpdate, retailer: Retailer = Depends(get_current_r
     return _owner_out(db, retailer_service.update(db, retailer, _dump(body)))
 
 
+@router.post("/me/resubmit", response_model=RetailerOwnerOut)
+def resubmit(retailer: Retailer = Depends(get_current_retailer), db: Session = Depends(get_db)):
+    """A rejected shop, after fixing its details, asks the platform owner for approval again."""
+    return _owner_out(db, retailer_service.resubmit(db, retailer))
+
+
 @router.get("/me/share", response_model=ShareOut)
 def share(retailer: Retailer = Depends(require_plan())):  # closed while expired (SPEC 5)
     link = _share_link(retailer, "link")
@@ -123,7 +133,7 @@ def qr_png(retailer: Retailer = Depends(require_plan())):
 
 
 @router.get("/me/products", response_model=list[ProductOut])
-def my_products(retailer: Retailer = Depends(require_plan()), db: Session = Depends(get_db)):
+def my_products(retailer: Retailer = Depends(require_plan_or_pending()), db: Session = Depends(get_db)):
     return product_service.list_own(db, retailer)
 
 
@@ -140,7 +150,7 @@ def add_product(
 @router.patch("/me/products/{product_id}", response_model=ProductOut)
 def edit_product(
     product_id: uuid.UUID, body: ProductUpdate,
-    retailer: Retailer = Depends(require_plan()), db: Session = Depends(get_db),  # closed while expired (SPEC 5)
+    retailer: Retailer = Depends(require_plan_or_pending()), db: Session = Depends(get_db),  # closed while expired (SPEC 5)
 ):
     return product_service.edit_product(db, retailer, product_id, body.model_dump(exclude_unset=True))
 

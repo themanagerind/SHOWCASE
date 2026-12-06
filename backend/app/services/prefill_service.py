@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 from app.core.errors import DomainError, Forbidden, NotFound
 from app.core.phone import normalize_indian_mobile
 from app.models import User
-from app.models.enums import SignupSource
+from app.models.enums import AccountType, SignupSource
 from app.services import customer_service
 from app.services.the_manager import TheManagerClient, TransientError
 
@@ -84,7 +84,7 @@ def start(db: Session, redis: Redis, client: TheManagerClient | None, token: str
         return StartResult("invalid")
     prefill_id = secrets.token_urlsafe(24)
     # Decided now, not at claim time: was there already a Showcase account for this mobile? (signup_source)
-    existed = db.scalar(select(User.id).where(User.phone == mobile)) is not None
+    existed = db.scalar(select(User.id).where(User.phone == mobile, User.account_type == AccountType.CUSTOMER)) is not None
     entry = {"mobile": mobile, "existing_account": existed, **_clean(result.data)}
     redis.set(_key(prefill_id), json.dumps(entry), ex=int(TTL.total_seconds()))
     return StartResult("ok", prefill_id, mobile)

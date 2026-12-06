@@ -10,7 +10,7 @@ from sqlalchemy import select
 from app.core.phone import normalize_indian_mobile
 from app.db.session import SessionLocal
 from app.models import AdminUser, Customer, User
-from app.models.enums import AdminRole
+from app.models.enums import AccountType, AdminRole
 
 
 def main() -> None:
@@ -20,7 +20,7 @@ def main() -> None:
     args = ap.parse_args()
     phone = normalize_indian_mobile(args.phone)
     with SessionLocal() as db:
-        user = db.scalar(select(User).where(User.phone == phone))
+        user = db.scalar(select(User).where(User.phone == phone, User.account_type == AccountType.CUSTOMER))
         if user is None:
             user = User(phone=phone)
             db.add(user)

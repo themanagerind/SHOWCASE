@@ -17,11 +17,13 @@ const CODES: Record<string, MessageKey> = {
   not_test_number: "e_notTestNumber",
   name_required: "mk_nameFirst",
   listing_limit: "mk_limit",
-  shop_owner_cannot_sell: "mk_shopOwner",
   photo_invalid: "mk_photoError",
   photos_count: "mk_photosCount",
   city_required: "mk_cityRequired",
   listing_closed: "mk_notFound",
+  customer_account_only: "e_customerOnly",
+  retailer_account_only: "e_retailerOnly",
+  shop_not_approved: "ap_notApproved",
 };
 
 export function errorKey(e: unknown): MessageKey {

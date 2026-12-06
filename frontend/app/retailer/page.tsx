@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { api, rupees } from "@/lib/api";
+import { api, logout, rupees } from "@/lib/api";
+import DeviceSessions from "@/components/DeviceSessions";
 import RetailerNav from "@/components/RetailerNav";
 import RewardCard from "@/components/RewardCard";
 import { PageLoading } from "@/components/LoadError";
@@ -17,6 +18,7 @@ export default function RetailerDashboard() {
   if (!shop) return <PageLoading failed={failed} />;
 
   const live = !!shop.plan_code;
+  const approved = shop.approval_status === "APPROVED";
   return (
     <main className="stack">
       <RetailerNav />
@@ -25,7 +27,7 @@ export default function RetailerDashboard() {
           <h1>{shop.shop_name}</h1>
           <div className="muted">{shop.category} · <span className="cap">{shop.city}</span></div>
         </div>
-        <div>
+        {approved && <div>
           <span className="muted">{t("r_plan")}: </span>
           {live ? (
             <>
@@ -36,18 +38,32 @@ export default function RetailerDashboard() {
           ) : (
             <span className="plan-pill" style={{ background: "var(--danger)" }}>{shop.plan_expired ? t("p_EXPIRED") : "—"}</span>
           )}
-        </div>
-        {!live && <div className="banner warn">{shop.plan_expired ? t("r_expiredDash") : t("r_noPlan")}</div>}
+        </div>}
+        {shop.approval_status === "PENDING" && (
+          <div className="banner info"><b>⏳ {t("ap_pendingTitle")}</b><br />{t("ap_pending")}</div>
+        )}
+        {shop.approval_status === "REJECTED" && (
+          <div className="banner warn">
+            <b>{t("ap_rejectedTitle")}</b><br />{t("ap_reason")} {shop.rejection_reason}<br />{t("ap_rejectedHelp")}
+          </div>
+        )}
+        {approved && !live && <div className="banner warn">{shop.plan_expired ? t("r_expiredDash") : t("r_noPlan")}</div>}
         {shop.subscription_status === "TRIAL" && <div className="banner ok">{t("p_TRIAL")}</div>}
         {shop.subscription_status === "GRACE" && <div className="banner warn">{t("p_GRACE")} — {t("p_renew")}</div>}
-        <Link className="btn secondary" href="/retailer/plan">{t("p_seePlans")}</Link>
+        {approved ? (
+          <Link className="btn secondary" href="/retailer/plan">{t("p_seePlans")}</Link>
+        ) : (
+          <Link className="btn secondary" href="/retailer/setup">
+            {shop.approval_status === "REJECTED" ? t("ap_fixAndResubmit") : t("ap_editTitle")}
+          </Link>
+        )}
       </div>
 
       <div className="stats">
         <div className="stat">
           <div className="num">
             {shop.active_products}
-            <span style={{ fontSize: 16, color: "var(--muted)" }}> / {live ? shop.max_products ?? t("r_unlimited") : "—"}</span>
+            <span style={{ fontSize: 16, color: "var(--muted)" }}> / {live || !approved ? shop.max_products ?? t("r_unlimited") : "—"}</span>
           </div>
           <div className="lbl">{t("r_activeProducts")}</div>
         </div>
@@ -78,7 +94,9 @@ export default function RetailerDashboard() {
         )
       )}
 
-      {live ? (
+      {!approved ? (
+        <Link className="btn" href="/retailer/products">{t("r_products")}</Link>
+      ) : live ? (
         <>
           <Link className="btn" href="/retailer/products">{t("r_products")}</Link>
           <div className="row">
@@ -92,6 +110,12 @@ export default function RetailerDashboard() {
           <Link className="btn secondary" href="/retailer/bookings">{t("rb_title")}</Link>
         </>
       )}
+
+      {/* The shop account has no profile page: its devices and logout live here. */}
+      <DeviceSessions />
+      <button type="button" className="btn secondary" onClick={async () => { await logout(); location.href = "/retailer/login"; }}>
+        {t("logout")}
+      </button>
     </main>
   );
 }

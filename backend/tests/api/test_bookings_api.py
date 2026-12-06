@@ -70,8 +70,9 @@ def test_unlisted_item_discount_over_http(client, login, db, frozen):
     assert "balance_paise" not in r.json()  # retailer never learns the customer's balance
     pending = client.get("/api/v1/shop-discounts/me", headers=auth(cust_t)).json()
     assert [(p["shop_name"], p["amount_paise"]) for p in pending] == [("Sharma Electronics", 1000)]
-    # the retailer cannot accept on the customer's behalf
-    assert client.post(f"/api/v1/shop-discounts/{pending[0]['id']}/accept", headers=auth(shop_t)).status_code == 404
+    # the retailer cannot accept on the customer's behalf (a shop account has no customer side at all)
+    r = client.post(f"/api/v1/shop-discounts/{pending[0]['id']}/accept", headers=auth(shop_t))
+    assert r.status_code == 403 and r.json()["error"] == "customer_account_only"
     r = client.post(f"/api/v1/shop-discounts/{pending[0]['id']}/accept", headers=auth(cust_t))
     assert r.status_code == 200 and r.json()["status"] == "CONFIRMED"
     assert client.get("/api/v1/wallet/me", headers=auth(cust_t)).json()["balance_paise"] == 2000

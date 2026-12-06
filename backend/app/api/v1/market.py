@@ -117,7 +117,6 @@ class PhotoOut(BaseModel):
 class MarketMeOut(BaseModel):
     customer_id: str
     has_name: bool
-    is_shop_owner: bool  # shop owners cannot sell here (owner decision 2026-12-06)
     active_count: int
     max_active: int
     photo_url: str | None

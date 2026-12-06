@@ -142,16 +142,6 @@ export default function ListingForm({ listingId }: { listingId?: string }) {
   }
 
   if (!ready) return <PageLoading failed={failed} />;
-  if (me?.is_shop_owner) {
-    return (
-      <main className="card stack">
-        <h1>{t("mk_sell")}</h1>
-        <p>{t("mk_shopOwner")}</p>
-        <Link className="btn" href="/retailer">{t("mk_goToShop")}</Link>
-        <Link className="btn secondary" href="/market">{t("mk_open")}</Link>
-      </main>
-    );
-  }
   if (me && !me.has_name) {
     return (
       <main className="card stack">

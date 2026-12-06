@@ -1,5 +1,6 @@
-"""Community Marketplace rules, owner decisions 2026-12-06 (SPEC 4.13): only users without a Showcase shop sell,
-one photo per item, an item that goes leaves with its photo, and items are deleted after 30 days (no renewal)."""
+"""Community Marketplace rules, owner decisions 2026-12-06 (SPEC 4.13): only customer accounts use it (a shop
+owner's RETAILER account is separate), one photo per item, an item that goes leaves with its photo, and items are
+deleted after 30 days (no renewal)."""
 import uuid
 from datetime import timedelta
 
@@ -7,51 +8,28 @@ from app.models import MarketListing, MarketPhoto
 from app.services import market_service as ms
 from tests.api.test_market_api import new_listing, search, seller, upload  # noqa: F401  (seller is a fixture)
 from tests.api.test_retailer_api import SHOP
+from tests.conftest import auth
 
 
-def open_shop(client, h, slug="ravi-electronics"):
-    r = client.post("/api/v1/retailers", json={**SHOP, "slug": slug}, headers=h)
-    assert r.status_code == 201, r.text
+def test_shop_account_cannot_use_the_marketplace(client, login):
+    shop = auth(login("9876500101", account="RETAILER")["access_token"])
+    client.post("/api/v1/retailers", json={**SHOP, "slug": "ravi-electronics"}, headers=shop)
+    for r in (client.get("/api/v1/market/me", headers=shop), client.get("/api/v1/market/listings", headers=shop),
+              client.post("/api/v1/market/listings", headers=shop, json={
+                  "title": "Old fan", "price_paise": 100, "condition": "GOOD", "lat": 18.52, "lng": 73.85,
+                  "photo_ids": [str(uuid.uuid4())]})):
+        assert r.status_code == 403 and r.json()["error"] == "customer_account_only"
 
 
-def test_shop_owner_cannot_sell(client, seller):
-    h = seller("9876500101")
-    open_shop(client, h)
-    assert client.get("/api/v1/market/me", headers=h).json()["is_shop_owner"] is True
-    r = new_listing(client, h)
-    assert r.status_code == 400 and r.json()["error"] == "shop_owner_cannot_sell"
-
-
-def test_shop_owner_can_still_browse_and_open_whatsapp(client, seller):
-    sell, owner = seller("9876500102"), seller("9876500103")
-    lid = new_listing(client, sell).json()["id"]
-    open_shop(client, owner)
-    assert [i["id"] for i in search(client, owner)["items"]] == [lid]
-    r = client.post(f"/api/v1/market/listings/{lid}/whatsapp", headers=owner)
-    assert r.status_code == 200 and r.json()["number"] == "919876500102"
-
-
-def test_user_without_shop_is_not_a_shop_owner(client, seller):
-    h = seller("9876500104")
-    assert client.get("/api/v1/market/me", headers=h).json()["is_shop_owner"] is False
-    assert new_listing(client, h).status_code == 201
-
-
-def test_opening_a_shop_removes_items_with_photos_and_keeps_sold_count(client, seller, db):
-    h, buyer = seller("9876500105"), seller("9876500106")
-    live_pic, sold_pic = upload(client, h), upload(client, h)
-    live = new_listing(client, h, title="Old chair", photos=[live_pic]).json()["id"]
-    sold = new_listing(client, h, title="Old fan", photos=[sold_pic]).json()["id"]
-    client.post(f"/api/v1/market/listings/{sold}/sold", headers=h)
-    me = client.get("/api/v1/market/me", headers=h).json()
-    open_shop(client, h)
-    assert search(client, buyer)["items"] == []
-    assert client.get(f"/api/v1/market/listings/{live}", headers=buyer).status_code == 404
-    db.expire_all()
-    assert db.get(MarketListing, uuid.UUID(live)) is None
-    assert db.get(MarketPhoto, uuid.UUID(live_pic)) is None and db.get(MarketPhoto, uuid.UUID(sold_pic)) is None
-    prof = client.get(f"/api/v1/market/users/{me['customer_id']}", headers=buyer).json()
-    assert prof["sold_count"] == 1 and prof["listings"] == []
+def test_shop_owner_sells_from_their_customer_account(client, seller, login):
+    """Same phone, separate accounts: opening a shop does not touch the person's own marketplace items."""
+    h = seller("9876500102")
+    lid = new_listing(client, h).json()["id"]
+    shop = auth(login("9876500102", account="RETAILER")["access_token"])
+    assert client.post("/api/v1/retailers", json={**SHOP, "slug": "ravi-fans"}, headers=shop).status_code == 201
+    buyer = seller("9876500103")
+    assert [i["id"] for i in search(client, buyer)["items"]] == [lid]
+    assert new_listing(client, h, title="Old chair").status_code == 201
 
 
 def test_nightly_purge_only_touches_expired_items(client, seller, db, frozen):

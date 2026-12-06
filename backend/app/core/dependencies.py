@@ -73,6 +73,18 @@ def require_plan(feature: str | None = None) -> Callable[..., Retailer]:
     return checker
 
 
+def require_plan_or_pending() -> Callable[..., Retailer]:
+    """Product screens: open with a live plan, and also while the shop waits for approval (preparing products)."""
+    from app.models.enums import ShopApproval
+
+    def checker(retailer: Retailer = Depends(get_current_retailer), db: Session = Depends(get_db)) -> Retailer:
+        if retailer.approval_status != ShopApproval.APPROVED:
+            return retailer
+        return require_plan()(retailer, db)
+
+    return checker
+
+
 def require_admin(super_admin: bool = False) -> Callable[..., object]:
     """SUPPORT can view, extend grace and record payments; prices/offers/plans/settings need SUPER_ADMIN."""
     from app.models import AdminUser

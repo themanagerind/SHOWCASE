@@ -23,7 +23,9 @@ export default function RetailerProducts() {
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => setItems(await api<OwnProduct[]>("/retailers/me/products")), []);
-  useEffect(() => { if (shop?.plan_code) load().catch(() => setFailed(true)); }, [shop, load]);
+  // A shop waiting for approval prepares its products with the smallest plan's limits (owner decision 2026-12-06).
+  const canEdit = !!shop && (!!shop.plan_code || shop.approval_status !== "APPROVED");
+  useEffect(() => { if (canEdit) load().catch(() => setFailed(true)); }, [canEdit, load]);
 
   async function run(fn: () => Promise<unknown>) {
     if (busy) return false; // one change at a time: a double tap must not hide two products / swap twice
@@ -42,7 +44,7 @@ export default function RetailerProducts() {
     }
   }
 
-  if (shop && !shop.plan_code) return <PlanLocked />;
+  if (shop && !canEdit) return <PlanLocked />;
   if (!shop || !items) return <PageLoading failed={failed || shopFailed} nav />;
 
   const active = items.filter((p) => p.is_active);
@@ -88,10 +90,10 @@ export default function RetailerProducts() {
       ) : (
         <div className="banner info">{t("r_lockWarn")}</div>
       )}
-      {!shop.plan_code && <div className="banner warn">{t("r_noPlan")}</div>}
+      {shop.approval_status !== "APPROVED" && <div className="banner info">{t("ap_productsNote")}</div>}
       {msg && <div className={msg.ok ? "success" : "banner warn"}>{msg.text}</div>}
 
-      {!swapMode && !locked && shop.plan_code && (
+      {!swapMode && !locked && canEdit && (
         adding ? (
           <div className="card"><ProductForm submitLabel={t("r_save")} onSubmit={add} onCancel={() => setAdding(false)} /></div>
         ) : (

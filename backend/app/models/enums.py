@@ -6,6 +6,19 @@ class AdminRole(enum.StrEnum):
     SUPPORT = "SUPPORT"
 
 
+class AccountType(enum.StrEnum):
+    """Owner decision 2026-12-06: one phone may have a CUSTOMER account and a separate RETAILER account."""
+    CUSTOMER = "CUSTOMER"
+    RETAILER = "RETAILER"
+
+
+class ShopApproval(enum.StrEnum):
+    """A new shop is not online until the platform owner (admin) approves it (owner decision 2026-12-06)."""
+    PENDING = "PENDING"
+    APPROVED = "APPROVED"
+    REJECTED = "REJECTED"
+
+
 class JoinSource(enum.StrEnum):
     LINK = "LINK"
     QR = "QR"

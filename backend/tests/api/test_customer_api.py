@@ -162,8 +162,9 @@ def test_customers_and_retailers_only_see_their_own_data(client, login, db):
     assert a_list["items"][0]["customer_id"] != b_list["items"][0]["customer_id"]
     # c2 cannot remove a favourite it never had
     assert client.delete("/api/v1/customers/me/favourites/sharma-electronics", headers=auth(c2)).status_code == 404
-    # a plain customer has no retailer customer list
-    assert client.get("/api/v1/retailers/me/customers", headers=auth(c1)).status_code == 404
+    # a customer account has no retailer customer list
+    r = client.get("/api/v1/retailers/me/customers", headers=auth(c1))
+    assert r.status_code == 403 and r.json()["error"] == "retailer_account_only"
 
 
 def test_join_requires_login(client, login, db):

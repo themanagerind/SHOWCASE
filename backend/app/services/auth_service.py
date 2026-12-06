@@ -12,6 +12,7 @@ from app.core.config import get_settings
 from app.core.errors import NotFound, Unauthorized
 from app.core.security import create_access_token, create_refresh_token, decode_token
 from app.models import Customer, RefreshToken, User
+from app.models.enums import AccountType
 
 
 @dataclass
@@ -21,15 +22,17 @@ class TokenPair:
     user: User
 
 
-def get_or_create_user(db: Session, phone: str) -> User:
-    user = db.scalar(select(User).where(User.phone == phone))
+def get_or_create_user(db: Session, phone: str, account_type: AccountType = AccountType.CUSTOMER) -> User:
+    user = db.scalar(select(User).where(User.phone == phone, User.account_type == account_type))
     if user is None:
-        user = User(phone=phone)
+        user = User(phone=phone, account_type=account_type)
         db.add(user)
         db.flush()
-        # Every user can browse and join shops, so a customer profile is created on first login.
-        db.add(Customer(user_id=user.id))
-        db.flush()
+        if account_type == AccountType.CUSTOMER:
+            # A shopper can browse and join shops, so a customer profile is created on first login.
+            # A retailer account has no customer data at all (owner decision 2026-12-06).
+            db.add(Customer(user_id=user.id))
+            db.flush()
         db.refresh(user)
     if not user.is_active or user.deleted_at is not None:
         raise Unauthorized("Account disabled", code="account_disabled")
@@ -45,9 +48,10 @@ def _issue(db: Session, user: User, family_id: uuid.UUID, started_at: datetime, 
     return TokenPair(access, refresh, user)
 
 
-def login(db: Session, phone: str, user_agent: str | None = None) -> TokenPair:
+def login(db: Session, phone: str, user_agent: str | None = None,
+          account_type: AccountType = AccountType.CUSTOMER) -> TokenPair:
     """Call only after the OTP has been verified. Starts a new session (one per device/browser)."""
-    user = get_or_create_user(db, phone)
+    user = get_or_create_user(db, phone, account_type)
     user.last_login_at = clock.now()
     pair = _issue(db, user, uuid.uuid4(), clock.now(), user_agent)
     db.commit()

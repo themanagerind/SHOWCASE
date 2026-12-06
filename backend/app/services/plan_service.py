@@ -53,3 +53,20 @@ def require_live_features(db: Session, retailer_id: uuid.UUID, feature: str | No
     if feature is not None and not features.has(feature):
         raise Forbidden(f"Your plan does not include '{feature}'", code="plan_feature_missing")
     return features
+
+
+PENDING_PLAN_CODE = "BASIC"
+
+
+def product_features(db: Session, retailer) -> PlanFeatures:
+    """Limits for adding products. A shop waiting for approval (or sent back) may prepare its products with the
+    smallest plan's limits, so whatever plan it chooses after approval fits (owner decision 2026-12-06)."""
+    from app.models import Plan
+    from app.models.enums import ShopApproval
+
+    features = get_live_features(db, retailer.id)
+    if features is not None:
+        return features
+    if retailer.approval_status != ShopApproval.APPROVED:
+        return PlanFeatures.from_plan(db.scalar(select(Plan).where(Plan.code == PENDING_PLAN_CODE)))
+    raise Forbidden("An active subscription is required", code="subscription_required")

@@ -6,14 +6,22 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.core import clock
-from app.core.errors import DomainError, NotFound
+from app.core.errors import DomainError, Forbidden, NotFound
 from app.models import Customer, Retailer, RetailerCustomer, User
-from app.models.enums import LIVE_SUBSCRIPTION_STATUSES, JoinSource, ShopEventType
+from app.models.enums import LIVE_SUBSCRIPTION_STATUSES, AccountType, JoinSource, ShopEventType
 from app.models.subscription import Subscription
 from app.services import retailer_service
 
 
+def require_customer_account(user: User) -> None:
+    """Shop (retailer) accounts have no shopper data: they cannot join shops, book, hold a wallet or use the
+    marketplace. The same person uses their customer account for that (owner decision 2026-12-06)."""
+    if user.account_type != AccountType.CUSTOMER:
+        raise Forbidden("This is a shop account. Log in as a customer to shop.", code="customer_account_only")
+
+
 def get_customer(db: Session, user: User) -> Customer:
+    require_customer_account(user)
     customer = db.scalar(select(Customer).where(Customer.user_id == user.id, Customer.deleted_at.is_(None)))
     if customer is None:
         raise NotFound("Customer profile not found")
@@ -55,7 +63,7 @@ def update_profile(db: Session, user: User, customer: Customer, data: dict) -> N
 def join(db: Session, user: User, slug: str, source: JoinSource) -> RetailerCustomer:
     """Idempotent: re-joining marks the shop favourite again but keeps the original source."""
     retailer = retailer_service.get_public(db, slug)  # 404 unless the shop has a live subscription
-    if retailer.user_id == user.id:
+    if retailer_service.owned_by_person(db, retailer, user.id):
         raise DomainError("You cannot join your own shop", code="own_shop")
     customer = get_customer(db, user)
     was_favourite = db.scalar(select(RetailerCustomer.is_favourite).where(

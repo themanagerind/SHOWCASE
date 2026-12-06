@@ -21,9 +21,10 @@ URL = "/api/v1/retailers/me/leads"
 def login(login, redis):  # noqa: F811
     """These tests move the clock past the 30-minute token life many times: sign in again freely
     (only the OTP rate-limit counters are cleared; sessions live in the database)."""
-    def _again(phone: str = SHOP_PHONE) -> dict:
+    def _again(phone: str = SHOP_PHONE, account: str | None = None) -> dict:
         redis.flushall()
-        return login(phone)
+        return login(phone, account)
+    _again.retailer_phones = login.retailer_phones
     return _again
 
 

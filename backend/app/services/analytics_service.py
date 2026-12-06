@@ -19,7 +19,7 @@ from app.core.dates import add_months
 from app.core.errors import DomainError
 from app.models import Customer, Product, Retailer, ShopEvent, User
 from app.models.enums import ShopEventType
-from app.services import plan_service
+from app.services import plan_service, retailer_service
 
 IST = ZoneInfo("Asia/Kolkata")
 BROWSER_EVENTS = {ShopEventType.SHOP_VIEW, ShopEventType.PRODUCT_VIEW, ShopEventType.WHATSAPP_CLICK,
@@ -43,7 +43,7 @@ def track(db: Session, redis: Redis, retailer: Retailer, event_type: ShopEventTy
         raise DomainError("This event cannot be sent from the browser", code="invalid_event")
     if anon_id is not None and not _ANON.match(anon_id):
         raise DomainError("Bad visitor id", code="invalid_event")
-    if user is not None and user.id == retailer.user_id:
+    if user is not None and retailer_service.owned_by_person(db, retailer, user.id):
         return False  # the retailer's own visits don't count
     customer_id = db.scalar(select(Customer.id).where(Customer.user_id == user.id)) if user else None
     # Separate namespaces: an anon_id set to someone's customer id must not count (or rate-limit) as them.

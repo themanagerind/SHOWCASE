@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { api, ApiError, isLoggedIn } from "./api";
+import { api, ApiError, isLoggedIn, loginPath } from "./api";
 import { errorKey as commonErrorKey } from "./errors";
 import { intlLocale, type Lang, type MessageKey } from "./messages";
 
@@ -26,6 +26,8 @@ export type MyShop = {
   share_link: string;
   rating_avg: number;
   rating_count: number;
+  approval_status: "PENDING" | "APPROVED" | "REJECTED";
+  rejection_reason: string | null;
 };
 
 export type OwnProduct = {
@@ -62,14 +64,15 @@ export function useMyShop() {
       setFailed(false);
     } catch (e) {
       if (e instanceof ApiError && e.code === "no_shop") router.replace("/retailer/setup");
-      else if (e instanceof ApiError && e.status === 401) router.replace(`/login?next=${encodeURIComponent(location.pathname)}`);
+      // Not signed in, or signed in with the customer account: shop pages need the shop-owner login.
+      else if (e instanceof ApiError && (e.status === 401 || e.code === "retailer_account_only")) router.replace(loginPath(location.pathname));
       else setFailed(true);
     }
   }, [router]);
 
   useEffect(() => {
     if (!isLoggedIn()) {
-      router.replace(`/login?next=${encodeURIComponent(location.pathname)}`); // back to this page (deep audit B6)
+      router.replace(loginPath(location.pathname)); // back to this page (deep audit B6)
       return;
     }
     reload();

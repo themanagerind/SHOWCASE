@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import RetailerNav from "@/components/RetailerNav";
 import { api, rupees } from "@/lib/api";
@@ -46,6 +47,19 @@ export default function PlanPage() {
     }
   }
 
+  // Plans are bought only after the platform owner approves the shop (owner decision 2026-12-06).
+  if (shop && shop.approval_status !== "APPROVED") {
+    return (
+      <main className="stack">
+        <RetailerNav />
+        <div className="card stack">
+          <h1>{t("p_title")}</h1>
+          <div className="banner info">{t("ap_notApproved")}</div>
+          <Link className="btn secondary" href="/retailer">{t("r_dashboard")}</Link>
+        </div>
+      </main>
+    );
+  }
   if (!shop || !sub || !plans) return <PageLoading failed={failed || shopFailed} nav />;
 
   const status = sub.status ?? "none";

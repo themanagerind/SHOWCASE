@@ -34,13 +34,22 @@ export function clearTokens() {
 
 export const isLoggedIn = () => !!read(ACCESS);
 
+/** Shop pages use the shop-owner login; everything else the customer login (separate accounts, 2026-12-06). */
+export function loginPath(next: string, extra = ""): string {
+  const base = next.startsWith("/retailer") ? "/retailer/login" : "/login";
+  return `${base}?${extra}next=${encodeURIComponent(next)}`;
+}
+
+/** The login screens themselves never bounce to a login screen. */
+const onLoginPage = () => location.pathname.startsWith("/login") || location.pathname.startsWith("/retailer/login");
+
 const SESSION_GONE = new Set(["session_ended", "session_expired", "token_reused", "account_disabled"]);
 
 /** The server said this login no longer exists (logged out elsewhere, admin 12h limit, ...): go to login. */
 function sessionGone() {
   clearTokens();
-  if (typeof window !== "undefined" && !location.pathname.startsWith("/login")) {
-    location.href = `/login?reason=logged_out&next=${encodeURIComponent(location.pathname + location.search)}`;
+  if (typeof window !== "undefined" && !onLoginPage()) {
+    location.href = loginPath(location.pathname + location.search, "reason=logged_out&");
   }
 }
 

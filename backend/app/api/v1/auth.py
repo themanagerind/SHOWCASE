@@ -11,6 +11,7 @@ from app.core.dependencies import get_current_user, get_session_id
 from app.core.redis import get_redis
 from app.db.session import get_db
 from app.models import User
+from app.models.enums import AccountType
 from app.schemas.auth import OtpRequestIn, OtpRequestOut, OtpVerifyIn, RefreshIn, TokenOut, UserOut
 from app.services import auth_service
 from app.services.otp_service import OtpService
@@ -25,7 +26,8 @@ def get_otp_service(redis: Redis = Depends(get_redis), sms: SmsSender = Depends(
 
 def _user_out(user: User) -> UserOut:
     return UserOut(
-        id=user.id, phone=user.phone, name=user.name, preferred_language=user.preferred_language, roles=user.roles
+        id=user.id, phone=user.phone, name=user.name, preferred_language=user.preferred_language,
+        account_type=user.account_type.value, roles=user.roles
     )
 
 
@@ -45,7 +47,8 @@ def verify_otp(
     body: OtpVerifyIn, request: Request, otp: OtpService = Depends(get_otp_service), db: Session = Depends(get_db)
 ):
     phone = otp.verify(body.phone, body.code, request.client.host if request.client else "unknown")
-    return _token_out(auth_service.login(db, phone, request.headers.get("user-agent")))
+    return _token_out(auth_service.login(db, phone, request.headers.get("user-agent"),
+                                         AccountType(body.account_type)))
 
 
 @router.post("/refresh", response_model=TokenOut)

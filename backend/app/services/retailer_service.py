@@ -5,8 +5,10 @@ from geoalchemy2.shape import to_shape
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.errors import Conflict, DomainError, NotFound
-from app.models import Retailer, User
+from app.core import clock
+from app.core.errors import Conflict, DomainError, Forbidden, NotFound
+from app.models import AdminUser, Retailer, User
+from app.models.enums import AccountType, ShopApproval
 from app.services import plan_service
 
 SLUG_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{1,58})[a-z0-9]$")
@@ -41,7 +43,20 @@ def lat_lng(retailer: Retailer) -> tuple[float, float]:
     return p.y, p.x
 
 
+def owned_by_person(db: Session, retailer: Retailer, user_id) -> bool:
+    """True when `user_id` belongs to the shop's owner: their retailer account or their customer account with the
+    same phone (one person, two separate accounts; owner decision 2026-12-06). Blocks self-dealing."""
+    phones = db.scalars(select(User.phone).where(User.id.in_([retailer.user_id, user_id]))).all()
+    return retailer.user_id == user_id or (len(phones) == 2 and phones[0] == phones[1])
+
+
+def require_retailer_account(user: User) -> None:
+    if user.account_type != AccountType.RETAILER:
+        raise Forbidden("Log in as a shop owner to manage a shop", code="retailer_account_only")
+
+
 def get_by_user(db: Session, user: User) -> Retailer:
+    require_retailer_account(user)
     retailer = db.scalar(select(Retailer).where(Retailer.user_id == user.id, Retailer.deleted_at.is_(None)))
     if retailer is None:
         raise NotFound("You do not have a shop yet", code="no_shop")
@@ -53,6 +68,8 @@ def _slug_taken(db: Session, slug: str) -> bool:
 
 
 def create(db: Session, user: User, data: dict) -> Retailer:
+    """A new shop starts PENDING: not online, no trial, no plan purchase until an admin approves it."""
+    require_retailer_account(user)
     # SPEC: one phone number = one shop.
     if db.scalar(select(Retailer.id).where(Retailer.user_id == user.id)) is not None:
         raise Conflict("This phone number already has a shop", code="shop_exists")
@@ -62,18 +79,57 @@ def create(db: Session, user: User, data: dict) -> Retailer:
     lat, lng = data.pop("lat"), data.pop("lng")
     data["city"] = normalize_city(data["city"])
     retailer = Retailer(user_id=user.id, slug=slug, location=to_point(lat, lng), **data)
+    retailer.approval_status = ShopApproval.PENDING
     db.add(retailer)
-    db.flush()
-    # SPEC 5: the free trial (if enabled by admin) starts automatically with the shop.
-    from app.services import subscription_service
-
-    subscription_service.start_trial_if_enabled(db, retailer)
-    # SPEC 4.13 (owner decision 2026-12-06): a shop owner sells in the shop, not in the Community Marketplace.
-    from app.services import market_service
-
-    market_service.forget_seller(db, user.id)
     db.commit()
     db.refresh(user)
+    return retailer
+
+
+def require_approved(retailer: Retailer) -> None:
+    if retailer.approval_status != ShopApproval.APPROVED:
+        raise Forbidden("Your shop is waiting for approval", code="shop_not_approved")
+
+
+def approve(db: Session, admin: AdminUser, retailer: Retailer) -> Retailer:
+    """Platform owner approves: the shop can go online, and the free trial (if enabled) starts now."""
+    from app.services import subscription_service
+
+    if retailer.approval_status == ShopApproval.APPROVED:
+        raise Conflict("This shop is already approved", code="already_approved")
+    old = retailer.approval_status.value
+    retailer.approval_status, retailer.rejection_reason = ShopApproval.APPROVED, None
+    retailer.reviewed_at, retailer.reviewed_by_admin_id = clock.now(), admin.id
+    if plan_service.get_live_subscription(db, retailer.id) is None:
+        subscription_service.start_trial_if_enabled(db, retailer)
+    subscription_service.audit(db, admin, "shop_approved", retailer_id=retailer.id,
+                               old={"approval": old}, new={"approval": "APPROVED"})
+    db.commit()
+    return retailer
+
+
+def reject(db: Session, admin: AdminUser, retailer: Retailer, reason: str) -> Retailer:
+    if retailer.approval_status != ShopApproval.PENDING:
+        raise Conflict("Only a shop waiting for approval can be rejected", code="not_pending")
+    reason = " ".join(reason.split())
+    if len(reason) < 3:
+        raise DomainError("Give a reason", code="reason_required")
+    retailer.approval_status, retailer.rejection_reason = ShopApproval.REJECTED, reason[:300]
+    retailer.reviewed_at, retailer.reviewed_by_admin_id = clock.now(), admin.id
+    from app.services import subscription_service
+
+    subscription_service.audit(db, admin, "shop_rejected", retailer_id=retailer.id, old={"approval": "PENDING"},
+                               new={"approval": "REJECTED", "reason": retailer.rejection_reason})
+    db.commit()
+    return retailer
+
+
+def resubmit(db: Session, retailer: Retailer) -> Retailer:
+    """After fixing what the admin asked for, a rejected shop asks for approval again."""
+    if retailer.approval_status != ShopApproval.REJECTED:
+        raise Conflict("Only a rejected shop can be sent again", code="not_rejected")
+    retailer.approval_status = ShopApproval.PENDING
+    db.commit()
     return retailer
 
 
@@ -99,7 +155,8 @@ def update(db: Session, retailer: Retailer, data: dict) -> Retailer:
 
 def get_public(db: Session, slug: str) -> Retailer:
     """Public storefront: only shops with a TRIAL/ACTIVE/GRACE subscription are visible (no free plan)."""
-    retailer = db.scalar(select(Retailer).where(Retailer.slug == slug.lower(), Retailer.deleted_at.is_(None)))
+    retailer = db.scalar(select(Retailer).where(Retailer.slug == slug.lower(), Retailer.deleted_at.is_(None),
+                                                Retailer.approval_status == ShopApproval.APPROVED))
     if retailer is None or plan_service.get_live_subscription(db, retailer.id) is None:
         raise NotFound("Shop not found")
     return retailer

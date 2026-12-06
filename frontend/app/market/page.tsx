@@ -82,16 +82,12 @@ export default function MarketPage() {
   return (
     <main className="stack">
       <h1>{t("mk_title")}</h1>
-      {me?.is_shop_owner ? (
-        <div className="note">{t("mk_shopOwner")}</div>
-      ) : (
-        <div className="row">
-          <Link className="btn" href="/market/new">+ {t("mk_sell")}</Link>
-          <Link className="btn secondary" href="/market/mine">
-            {t("mk_mine")}{me ? ` (${me.active_count}/${me.max_active})` : ""}
-          </Link>
-        </div>
-      )}
+      <div className="row">
+        <Link className="btn" href="/market/new">+ {t("mk_sell")}</Link>
+        <Link className="btn secondary" href="/market/mine">
+          {t("mk_mine")}{me ? ` (${me.active_count}/${me.max_active})` : ""}
+        </Link>
+      </div>
       <div className="card stack">
         <input type="search" aria-label={t("mk_searchPh")} placeholder={t("mk_searchPh")} value={term} maxLength={60}
           onChange={(e) => setTerm(e.target.value)} />

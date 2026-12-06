@@ -3,12 +3,13 @@ import itertools
 from geoalchemy2.elements import WKTElement
 
 from app.models import AdminUser, Customer, Retailer, User
+from app.models.enums import AccountType, ShopApproval
 
 _seq = itertools.count(1)
 
 
-def make_user(db, phone: str | None = None) -> User:
-    user = User(phone=phone or f"+9190000{next(_seq):05d}")
+def make_user(db, phone: str | None = None, account_type: AccountType = AccountType.CUSTOMER) -> User:
+    user = User(phone=phone or f"+9190000{next(_seq):05d}", account_type=account_type)
     db.add(user)
     db.flush()
     return user
@@ -42,9 +43,10 @@ def make_retailer(db, user: User | None = None, **kw) -> Retailer:
         city="indore",
         pincode="452001",
         location=point(22.7196, 75.8577),
+        approval_status=ShopApproval.APPROVED,  # most tests are about live shops; approval has its own tests
     )
     defaults.update(kw)
-    r = Retailer(user_id=(user or make_user(db)).id, **defaults)
+    r = Retailer(user_id=(user or make_user(db, account_type=AccountType.RETAILER)).id, **defaults)
     db.add(r)
     db.flush()
     return r

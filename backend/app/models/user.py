@@ -1,18 +1,22 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, SmallInteger, String
+from sqlalchemy import Boolean, DateTime, ForeignKey, SmallInteger, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Model, SoftDelete
-from app.models.enums import AdminRole, SignupSource
+from app.models.enums import AccountType, AdminRole, SignupSource
 from app.models.types import geo_point, pg_enum
 
 
 class User(Model, SoftDelete):
     __tablename__ = "users"
+    # The same phone may own one CUSTOMER and one RETAILER account; their data never mix.
+    __table_args__ = (UniqueConstraint("phone", "account_type", name="uq_users_phone_account_type"),)
 
-    phone: Mapped[str] = mapped_column(String(15), unique=True)
+    phone: Mapped[str] = mapped_column(String(15))
+    account_type: Mapped[AccountType] = mapped_column(
+        pg_enum(AccountType, "account_type"), default=AccountType.CUSTOMER, server_default="CUSTOMER")
     name: Mapped[str | None] = mapped_column(String(120))
     preferred_language: Mapped[str] = mapped_column(String(8), default="en", server_default="en")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
@@ -25,10 +29,10 @@ class User(Model, SoftDelete):
     @property
     def roles(self) -> list[str]:
         roles = []
+        if self.account_type == AccountType.RETAILER:
+            return ["retailer"] if self.retailer is not None and self.retailer.deleted_at is None else []
         if self.customer is not None:
             roles.append("customer")
-        if self.retailer is not None and self.retailer.deleted_at is None:
-            roles.append("retailer")
         if self.admin is not None and self.admin.is_active:
             roles.append("admin")
         return roles

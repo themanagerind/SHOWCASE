@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session, aliased
 
 from app.core.errors import DomainError
 from app.models import Plan, Product, Retailer, Subscription
-from app.models.enums import LIVE_SUBSCRIPTION_STATUSES
+from app.models.enums import LIVE_SUBSCRIPTION_STATUSES, ShopApproval
 
 RADIUS_OPTIONS_KM = (2, 5, 10, 25, 50)
 RINGS = 6
@@ -66,6 +66,7 @@ def find_shops(db: Session, q: DiscoveryQuery) -> list[DiscoveredShop]:
         .join(Plan, Plan.id == Subscription.plan_id)
         .where(
             Retailer.deleted_at.is_(None),
+            Retailer.approval_status == ShopApproval.APPROVED,
             Subscription.status.in_(LIVE_SUBSCRIPTION_STATUSES),
             scope_ok,
         )
@@ -187,6 +188,7 @@ def search_products(db: Session, q: ProductSearchQuery) -> list[FoundProduct]:
         .where(
             Product.id.in_(candidate_ids),
             Retailer.deleted_at.is_(None),
+            Retailer.approval_status == ShopApproval.APPROVED,
             Subscription.status.in_(LIVE_SUBSCRIPTION_STATUSES),
             within_plan_limit,
             visible,

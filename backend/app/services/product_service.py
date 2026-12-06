@@ -93,7 +93,7 @@ def _get_own(db: Session, retailer: Retailer, product_id: uuid.UUID) -> Product:
 
 def add_product(db: Session, retailer: Retailer, user: User, data: dict) -> Product:
     now = clock.now()
-    features = plan_service.require_live_features(db, retailer.id)
+    features = plan_service.product_features(db, retailer)
     retailer = _lock_retailer(db, retailer.id)
     if retailer.first_swap_done:
         check_weekly_lock(retailer, features, now)
@@ -110,7 +110,7 @@ def add_product(db: Session, retailer: Retailer, user: User, data: dict) -> Prod
 def remove_product(db: Session, retailer: Retailer, user: User, product_id: uuid.UUID) -> None:
     """Hide a product from the shop (soft: is_active=false). Counts as a swap."""
     now = clock.now()
-    features = plan_service.require_live_features(db, retailer.id)
+    features = plan_service.product_features(db, retailer)
     retailer = _lock_retailer(db, retailer.id)
     check_weekly_lock(retailer, features, now)
     product = _get_own(db, retailer, product_id)
@@ -129,7 +129,7 @@ def swap(db: Session, retailer: Retailer, user: User, remove_ids: list[uuid.UUID
     if len(set(remove_ids)) != len(remove_ids):
         raise DomainError("Duplicate product in remove list", code="invalid_swap")
     now = clock.now()
-    features = plan_service.require_live_features(db, retailer.id)
+    features = plan_service.product_features(db, retailer)
     retailer = _lock_retailer(db, retailer.id)
     check_weekly_lock(retailer, features, now)
 
@@ -171,7 +171,7 @@ def edit_product(db: Session, retailer: Retailer, product_id: uuid.UUID, data: d
 
 def keep_products(db: Session, retailer: Retailer, keep_ids: list[uuid.UUID]) -> None:
     """After a plan downgrade: retailer picks which products stay active. Not a swap, no lock."""
-    features = plan_service.require_live_features(db, retailer.id)
+    features = plan_service.product_features(db, retailer)
     retailer = _lock_retailer(db, retailer.id)
     active = list(db.scalars(select(Product).where(
         Product.retailer_id == retailer.id, Product.is_active.is_(True), Product.deleted_at.is_(None)

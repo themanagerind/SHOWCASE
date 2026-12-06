@@ -19,7 +19,7 @@ from app.core import clock
 from app.core.errors import Conflict, DomainError, Forbidden, NotFound
 from app.models import Notification, Retailer, RewardOffer, RewardParticipant, RewardPayout, User, Wallet, WalletLedger
 from app.models.enums import NotificationChannel, WalletEntryType, WalletOwnerType
-from app.services import plan_service, wallet_service
+from app.services import plan_service, retailer_service, wallet_service
 
 COLLECTED_TYPES = (WalletEntryType.BOOKING_PURCHASED, WalletEntryType.SHOP_DISCOUNT_RECEIVED)
 
@@ -162,7 +162,7 @@ def record_payout(db: Session, user: User, offer_id: uuid.UUID, retailer_id: uui
         raise DomainError("This offer was cancelled", code="offer_cancelled")
     if clock.now() < offer.ends_at:
         raise DomainError("The offer has not ended yet", code="offer_not_ended")
-    if db.get(Retailer, retailer_id).user_id == user.id:
+    if retailer_service.owned_by_person(db, db.get(Retailer, retailer_id), user.id):
         raise Forbidden("Admins cannot record a payout to their own shop", code="own_shop")
     if db.scalar(select(RewardParticipant.id).where(RewardParticipant.offer_id == offer.id,
                                                     RewardParticipant.retailer_id == retailer_id)) is None:

@@ -64,17 +64,8 @@ export default function MyListingsPage() {
         {msg && <div className="error" role="alert">{msg}</div>}
         <Link className="note" href={`/market/u/${me.customer_id}`}>{t("mk_viewProfile")} →</Link>
       </div>
-      {me.is_shop_owner ? (
-        <div className="card stack">
-          <div>{t("mk_shopOwner")}</div>
-          <Link className="btn secondary" href="/retailer">{t("mk_goToShop")}</Link>
-        </div>
-      ) : (
-        <>
-          <div className="note">{t("mk_limitInfo").replace("{n}", String(me.active_count))}</div>
-          {me.active_count < me.max_active && <Link className="btn" href="/market/new">+ {t("mk_sell")}</Link>}
-        </>
-      )}
+      <div className="note">{t("mk_limitInfo").replace("{n}", String(me.active_count))}</div>
+      {me.active_count < me.max_active && <Link className="btn" href="/market/new">+ {t("mk_sell")}</Link>}
       {items.length === 0 ? (
         <div className="card muted">{t("mk_noneYet")}</div>
       ) : (

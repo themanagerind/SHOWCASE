@@ -206,3 +206,10 @@
 - Removing deletes the item and photo; marking sold deletes the photo and keeps a bare record for "items sold". Closed items are visible to nobody; "My listings" shows only active ones. SPEC §4.13 also states: no wallet points in the marketplace.
 - Migration `0016` cleans existing data: shop owners' unsold items, extra photos (the cover stays), removed/expired items, and sold items' photos (checked on real data before/after).
 - 6 new tests and 4 rewritten (371 total); 3 new and 4 changed strings in 8 languages; browser-checked at 360 px (one-photo form, sold flow, shop owner view in English/Hindi).
+
+## Step A — Separate retailer accounts, shop-owner login, shop approval (owner decisions 2026-12-06)
+- One phone can have two separate accounts, CUSTOMER and RETAILER, whose data never mix; shop owners log in at `/retailer/login` and see only their shop (own devices and logout on the dashboard); "own shop" checks compare phone numbers.
+- New shops are PENDING until a SUPER_ADMIN approves them on the admin "Shop approvals" page (reject needs a reason, both audited); pending shops are not online, can fill details and add up to 5 products, and cannot buy a plan; the trial starts on approval.
+- The owner sees pending / rejected-with-reason on the dashboard, edits details and resubmits; the marketplace's "shop owners cannot sell" rule is replaced by "customer accounts only".
+- Migration `0017` moves every existing shop to a new retailer account with the same phone and marks it APPROVED (upgrade, downgrade and re-upgrade checked on QA data).
+- 5 new tests and existing tests moved to shop accounts (374 total); 17 new strings in 8 languages; browser-checked at 360 px (signup, pending, reject, fix and resubmit, approve, same-phone customer account).

@@ -27,7 +27,7 @@ from app.models.enums import (
     WalletEntryType,
     WalletOwnerType,
 )
-from app.services import analytics_service, plan_service, product_service, wallet_service
+from app.services import analytics_service, plan_service, product_service, retailer_service, wallet_service
 
 BOOKING_VALIDITY = timedelta(hours=24)
 DISCOUNT_REQUEST_VALIDITY = timedelta(minutes=30)
@@ -62,7 +62,7 @@ def reserve(db: Session, customer: Customer, product_id: uuid.UUID, expected_dis
     retailer = db.get(Retailer, product.retailer_id)
     if plan_service.get_live_subscription(db, retailer.id) is None:
         raise Forbidden("This shop is not taking bookings right now", code="shop_not_live")
-    if retailer.user_id == customer.user_id:
+    if retailer_service.owned_by_person(db, retailer, customer.user_id):
         raise DomainError("You cannot book from your own shop", code="own_shop")
     if not product_service.is_publicly_listed(db, retailer, product.id):
         raise NotFound("Product not found")  # hidden after a plan downgrade: not bookable either (deep audit)

@@ -12,30 +12,36 @@ export default function Header() {
   const [loggedIn, setLoggedIn] = useState(false);
   const pathname = usePathname();
   // Re-check on every navigation: login happens via client-side routing.
-  const [isRetailer, setIsRetailer] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
+  // Shop (retailer) accounts are separate from customer accounts and only see their shop (owner decision 2026-12-06).
+  const [shopAccount, setShopAccount] = useState(false);
   useEffect(() => {
     const yes = isLoggedIn();
     setLoggedIn(yes);
-    if (yes) api<{ roles: string[] }>("/auth/me").then((me) => { setIsRetailer(me.roles.includes("retailer")); setIsAdmin(me.roles.includes("admin")); }).catch(() => {});
-    else { setIsRetailer(false); setIsAdmin(false); }
+    if (yes) {
+      api<{ roles: string[]; account_type: string }>("/auth/me").then((me) => {
+        setIsAdmin(me.roles.includes("admin"));
+        setShopAccount(me.account_type === "RETAILER");
+      }).catch(() => {});
+    } else { setIsAdmin(false); setShopAccount(false); }
   }, [pathname]);
 
   function changeLang(l: Lang) {
     setLang(l);
     // Saved to the profile too, so SMS/next login use it (deep audit B7). Best effort.
-    if (loggedIn) api("/customers/me", { method: "PATCH", body: JSON.stringify({ preferred_language: l }) }).catch(() => {});
+    if (loggedIn && !shopAccount) api("/customers/me", { method: "PATCH", body: JSON.stringify({ preferred_language: l }) }).catch(() => {});
   }
 
   return (
     <header className="header">
       <Link href="/" className="brand">{t("appName")}</Link>
       <nav>
-        <Link href="/discover">{t("navDiscover")}</Link>
-        {loggedIn ? (
+        {!shopAccount && <Link href="/discover">{t("navDiscover")}</Link>}
+        {loggedIn && shopAccount ? (
+          <Link href="/retailer">{t("r_myShop")}</Link>
+        ) : loggedIn ? (
           <>
             {isAdmin && <Link href="/admin">Admin</Link>}
-            {isRetailer && <Link href="/retailer">{t("r_myShop")}</Link>}
             <Link href="/bookings">{t("b_nav")}</Link>
             <Link href="/wallet">{t("w_nav")}</Link>
             <Link href="/favourites">{t("navFavourites")}</Link>

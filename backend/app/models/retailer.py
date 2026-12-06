@@ -20,7 +20,7 @@ from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Model, SoftDelete
-from app.models.enums import JoinSource
+from app.models.enums import JoinSource, ShopApproval
 from app.models.types import geo_point, pg_enum
 from app.models.user import User
 
@@ -53,6 +53,12 @@ class Retailer(Model, SoftDelete):
     first_swap_done: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     rating_avg: Mapped[Decimal] = mapped_column(Numeric(3, 2), default=0, server_default="0")
     rating_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    # Not online until the platform owner approves (owner decision 2026-12-06).
+    approval_status: Mapped[ShopApproval] = mapped_column(
+        pg_enum(ShopApproval, "shop_approval"), default=ShopApproval.PENDING, server_default="PENDING")
+    rejection_reason: Mapped[str | None] = mapped_column(String(300))
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    reviewed_by_admin_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("admin_users.id"))
 
     user: Mapped[User] = relationship(back_populates="retailer")
 

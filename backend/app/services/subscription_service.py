@@ -253,7 +253,7 @@ def run_lifecycle(db: Session, now: datetime | None = None) -> dict:
 # ---- trial --------------------------------------------------------------------------------------
 
 def start_trial_if_enabled(db: Session, retailer: Retailer, now: datetime | None = None) -> Subscription | None:
-    """Called when a shop is created. One trial per retailer, ever."""
+    """Called when an admin approves the shop (owner decision 2026-12-06). One trial per retailer, ever."""
     now = now or clock.now()
     trial = settings_service.get(db, "trial")
     if not trial["enabled"] or get_subscription(db, retailer.id) is not None:
@@ -322,7 +322,14 @@ def _activate(db: Session, sub: Subscription, payment: SubscriptionPayment, now:
     recompute(db, sub, now)
 
 
+def _require_approved(retailer: Retailer) -> None:
+    from app.services.retailer_service import require_approved
+
+    require_approved(retailer)  # no plan can start before the platform owner approves the shop
+
+
 def create_checkout(db: Session, retailer: Retailer, plan_code: str, cycle: BillingPeriod, gateway: PaymentGateway | None):
+    _require_approved(retailer)
     if gateway is None:
         raise DomainError("Online payment is not available yet", code="gateway_not_configured")
     now = clock.now()
@@ -398,6 +405,7 @@ def normalise_reference(raw: str) -> str:
 
 def record_manual_payment(db: Session, admin: AdminUser, retailer: Retailer, plan_code: str, cycle: BillingPeriod,
                           reference: str, amount_paise: int | None = None) -> SubscriptionPayment:
+    _require_approved(retailer)
     now = clock.now()
     plan = get_plan(db, plan_code)
     q = quote(db, retailer, plan, cycle, now)
@@ -504,6 +512,7 @@ def revoke_offer(db: Session, admin: AdminUser, retailer: Retailer, offer_id: uu
 
 def change_plan_now(db: Session, admin: AdminUser, retailer: Retailer, plan_code: str) -> Subscription:
     """Admin-only immediate plan change (retailer changes apply from the next renewal)."""
+    _require_approved(retailer)
     now = clock.now()
     plan = get_plan(db, plan_code)
     sub = _live_or_any_subscription(db, retailer)

@@ -6,6 +6,7 @@ from sqlalchemy import select
 from app.core.dependencies import require_plan
 from app.main import app
 from app.models import Retailer
+from app.models.enums import ShopApproval
 from tests.conftest import auth
 from tests.factories import make_subscription, product_data
 
@@ -25,10 +26,15 @@ SHOP = {
 }
 
 
-def create_shop(client, login, phone="9876543210", plan="BASIC", db=None, **overrides):
-    token = login(phone)["access_token"]
+def create_shop(client, login, phone="9876543210", plan="BASIC", db=None, approve=True, **overrides):
+    """Signs up through the shop-owner login and opens a shop; by default the platform owner has approved it."""
+    login.retailer_phones.add(phone)
+    token = login(phone, account="RETAILER")["access_token"]
     r = client.post("/api/v1/retailers", json={**SHOP, **overrides}, headers=auth(token))
     assert r.status_code == 201, r.text
+    if approve and db is not None:
+        db.get(Retailer, uuid.UUID(r.json()["id"])).approval_status = ShopApproval.APPROVED
+        db.flush()
     if plan and db is not None:
         make_subscription(db, db.get(Retailer, uuid.UUID(r.json()["id"])), plan)
     return token, r.json()
@@ -56,7 +62,7 @@ def test_one_shop_per_phone(client, login, db):
 
 def test_slug_taken_and_reserved(client, login, db):
     create_shop(client, login, db=db)
-    other = login("9123456789")["access_token"]
+    other = login("9123456789", account="RETAILER")["access_token"]
     assert client.post("/api/v1/retailers", json=SHOP, headers=auth(other)).json()["error"] == "slug_taken"
     r = client.post("/api/v1/retailers", json={**SHOP, "slug": "admin"}, headers=auth(other))
     assert r.json()["error"] == "slug_reserved"
@@ -141,9 +147,15 @@ def test_retailer_cannot_touch_another_retailers_products(client, login, db):
     assert client.get("/api/v1/retailers/me/products", headers=auth(token_b)).json() == []
 
 
-def test_customer_without_shop_gets_404_on_retailer_endpoints(client, login):
-    token = login()["access_token"]
-    r = client.get("/api/v1/retailers/me", headers=auth(token))
+def test_retailer_endpoints_need_a_shop_account(client, login):
+    """Owner decision 2026-12-06: shop owners use a separate RETAILER account (same phone allowed)."""
+    customer = login(account="CUSTOMER")["access_token"]
+    r = client.get("/api/v1/retailers/me", headers=auth(customer))
+    assert r.status_code == 403 and r.json()["error"] == "retailer_account_only"
+    r = client.post("/api/v1/retailers", json=SHOP, headers=auth(customer))
+    assert r.status_code == 403 and r.json()["error"] == "retailer_account_only"
+    shop_account = login(account="RETAILER")["access_token"]
+    r = client.get("/api/v1/retailers/me", headers=auth(shop_account))
     assert r.status_code == 404 and r.json()["error"] == "no_shop"
 
 

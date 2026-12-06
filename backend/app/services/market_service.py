@@ -3,8 +3,8 @@
 Privacy rules enforced here: a listing's exact point is stored rounded (~100 m) and never returned; the API
 returns only a rounded distance. Public profiles never include phone, address, flat, floor or email.
 
-Owner decisions 2026-12-06: only users without a Showcase shop may sell (a shop owner sells in their shop); one
-photo per item; an item leaves with its photo. Removed or expired (30 days, no renewal) items are deleted with
+Owner decisions 2026-12-06: only customer accounts use the marketplace (a shop owner's RETAILER account is
+separate and never enters it); one photo per item; an item leaves with its photo. Removed or expired (30 days, no renewal) items are deleted with
 their photo; a sold item's photo is deleted and only a bare record stays for the profile's "items sold" count.
 """
 import io
@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 
 from app.core import clock, rate_limit
 from app.core.errors import Conflict, DomainError, NotFound
-from app.models import Customer, MarketListing, MarketPhoto, Retailer, User
+from app.models import Customer, MarketListing, MarketPhoto, User
 from app.models.enums import MarketCondition, MarketListingStatus, MarketPhotoPurpose
 from app.services import retailer_service
 
@@ -111,6 +111,9 @@ def photo_url(photo_id: uuid.UUID | None) -> str | None:
 # ---------- listings ----------
 
 def _customer(db: Session, user: User, lock: bool = False) -> Customer:
+    from app.services.customer_service import require_customer_account
+
+    require_customer_account(user)
     stmt = select(Customer).where(Customer.user_id == user.id, Customer.deleted_at.is_(None))
     if lock:
         stmt = stmt.with_for_update()
@@ -248,25 +251,14 @@ def _apply_optional(listing: MarketListing, data: dict) -> None:
             setattr(listing, field, data[field])
 
 
-def is_shop_owner(db: Session, user_id: uuid.UUID) -> bool:
-    return db.scalar(select(Retailer.id).where(Retailer.user_id == user_id, Retailer.deleted_at.is_(None))) is not None
-
-
-def _require_not_shop_owner(db: Session, user: User) -> None:
-    if is_shop_owner(db, user.id):
-        raise DomainError("Shop owners sell in their Showcase shop, not in the Community Marketplace",
-                          code="shop_owner_cannot_sell")
-
-
 def _drop_photos(db: Session, listing_ids) -> None:
     db.execute(delete(MarketPhoto).where(MarketPhoto.listing_id.in_(listing_ids)))
 
 
 def create_listing(db: Session, user: User, data: dict) -> MarketListing:
-    _require_not_shop_owner(db, user)
+    customer = _customer(db, user, lock=True)  # customer accounts only; serialises the 5-listing check per account
     if not (user.name or "").strip():
         raise DomainError("Add your name in your profile before listing", code="name_required")
-    customer = _customer(db, user, lock=True)  # serialises the 5-listing check per account
     if _count_live(db, customer.id) >= MAX_ACTIVE_LISTINGS:
         raise Conflict(f"You can have at most {MAX_ACTIVE_LISTINGS} active listings", code="listing_limit")
     city = retailer_service.normalize_city(data.get("city") or customer.city or "")
@@ -359,16 +351,6 @@ def purge_closed(db: Session, now: datetime | None = None) -> dict:
     _drop_photos(db, select(MarketListing.id).where(MarketListing.status == MarketListingStatus.SOLD))
     db.commit()
     return {"expired_deleted": expired}
-
-
-def forget_seller(db: Session, user_id: uuid.UUID) -> None:
-    """The user opened a Showcase shop: their unsold items leave the marketplace with their photos (caller commits)."""
-    customer_ids = select(Customer.id).where(Customer.user_id == user_id)
-    sold = select(MarketListing.id).where(MarketListing.seller_customer_id.in_(customer_ids),
-                                          MarketListing.status == MarketListingStatus.SOLD)
-    _drop_photos(db, sold)
-    db.execute(delete(MarketListing).where(MarketListing.seller_customer_id.in_(customer_ids),
-                                           MarketListing.status != MarketListingStatus.SOLD))
 
 
 def my_listings(db: Session, user: User) -> list[MarketListing]:
@@ -557,7 +539,7 @@ def set_avatar(db: Session, user: User, photo_id: uuid.UUID | None) -> Customer:
 
 def market_me(db: Session, user: User) -> dict:
     customer = _customer(db, user)
-    return {"has_name": bool((user.name or "").strip()), "is_shop_owner": is_shop_owner(db, user.id), "active_count": _count_live(db, customer.id),
+    return {"has_name": bool((user.name or "").strip()), "active_count": _count_live(db, customer.id),
             "max_active": MAX_ACTIVE_LISTINGS, "photo_url": photo_url(customer.avatar_photo_id),
             "has_society": bool(customer.society_name), "city": customer.city, "customer_id": str(customer.id)}
 

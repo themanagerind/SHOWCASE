@@ -1,7 +1,10 @@
 """Admin controls (SPEC 5). SUPPORT: view, extend grace, record payments. SUPER_ADMIN: everything."""
 import uuid
 
+from datetime import datetime
+
 from fastapi import APIRouter, Depends, Query
+from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
@@ -10,7 +13,7 @@ from app.core.dependencies import require_admin
 from app.core.errors import Forbidden, NotFound
 from app.db.session import get_db
 from app.models import AdminUser, Plan, Retailer, RetailerOffer, Subscription, SubscriptionAuditLog, User
-from app.models.enums import LIVE_SUBSCRIPTION_STATUSES, SubscriptionStatus
+from app.models.enums import LIVE_SUBSCRIPTION_STATUSES, ShopApproval, SubscriptionStatus
 from app.schemas.subscription import (
     AdminPlanOut,
     AdminRetailerDetail,
@@ -26,7 +29,7 @@ from app.schemas.subscription import (
     PlanPriceIn,
     PriceOverrideIn,
 )
-from app.services import settings_service
+from app.services import product_service, retailer_service, settings_service
 from app.services import subscription_service as subs
 from app.services.payments.gateway import PaymentGateway
 
@@ -39,7 +42,7 @@ def _retailer(db: Session, retailer_id: uuid.UUID, acting: AdminUser | None = No
     r = db.get(Retailer, retailer_id)
     if r is None or r.deleted_at is not None:
         raise NotFound("Retailer not found")
-    if acting is not None and r.user_id == acting.user_id:
+    if acting is not None and db.get(User, r.user_id).phone == db.get(User, acting.user_id).phone:
         # An admin who also owns a shop must not pay, extend or re-price it themselves (security audit).
         raise Forbidden("Admins cannot change their own shop", code="own_shop")
     return r
@@ -208,3 +211,53 @@ def audit_log(retailer_id: uuid.UUID | None = None, limit: int = Query(100, ge=1
 def run_lifecycle_now(_: AdminUser = Depends(super_admin), db: Session = Depends(get_db)):
     """Run the hourly subscription job immediately (normally Celery beat does this)."""
     return subs.run_lifecycle(db)
+
+
+# ---- shop approval (owner decision 2026-12-06): a new shop is online only after the platform owner approves ----
+
+class ApprovalRow(BaseModel):
+    id: uuid.UUID
+    slug: str
+    shop_name: str
+    category: str
+    address_line: str
+    city: str
+    pincode: str
+    phone: str
+    whatsapp_number: str | None
+    created_at: datetime
+    products: int
+    approval_status: str
+    rejection_reason: str | None
+
+
+class RejectIn(BaseModel):
+    reason: str = Field(min_length=3, max_length=300)
+
+
+def _approval_row(db: Session, r: Retailer) -> ApprovalRow:
+    return ApprovalRow(
+        id=r.id, slug=r.slug, shop_name=r.shop_name, category=r.category, address_line=r.address_line, city=r.city,
+        pincode=r.pincode, phone=db.get(User, r.user_id).phone, whatsapp_number=r.whatsapp_number,
+        created_at=r.created_at, products=product_service.active_count(db, r.id),
+        approval_status=r.approval_status.value, rejection_reason=r.rejection_reason)
+
+
+@router.get("/shop-approvals", response_model=list[ApprovalRow])
+def shop_approvals(status: ShopApproval = ShopApproval.PENDING, admin: AdminUser = Depends(any_admin),
+                   db: Session = Depends(get_db)):
+    """Shops waiting for approval (oldest first), or recently rejected ones. At most 200."""
+    rows = db.scalars(select(Retailer).where(Retailer.approval_status == status, Retailer.deleted_at.is_(None))
+                      .order_by(Retailer.created_at, Retailer.id).limit(200))
+    return [_approval_row(db, r) for r in rows]
+
+
+@router.post("/retailers/{retailer_id}/approve", response_model=ApprovalRow)
+def approve_shop(retailer_id: uuid.UUID, admin: AdminUser = Depends(super_admin), db: Session = Depends(get_db)):
+    return _approval_row(db, retailer_service.approve(db, admin, _retailer(db, retailer_id, admin)))
+
+
+@router.post("/retailers/{retailer_id}/reject", response_model=ApprovalRow)
+def reject_shop(retailer_id: uuid.UUID, body: RejectIn, admin: AdminUser = Depends(super_admin),
+                db: Session = Depends(get_db)):
+    return _approval_row(db, retailer_service.reject(db, admin, _retailer(db, retailer_id, admin), body.reason))

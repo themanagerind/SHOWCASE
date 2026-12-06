@@ -16,6 +16,7 @@ from app.core import clock
 from app.core.errors import DomainError, Forbidden, NotFound
 from app.models import Booking, Customer, Retailer, Review, ShopDiscountRequest, User
 from app.models.enums import BookingStatus, DiscountRequestStatus, ReviewSource
+from app.services import retailer_service
 
 WINDOW = timedelta(days=30)
 
@@ -71,7 +72,7 @@ def submit(db: Session, customer: Customer, source_type: ReviewSource, source_id
     if clock.now() >= p.purchased_at + WINDOW:
         raise DomainError("Purchases can be rated within 30 days", code="review_window_closed")
     retailer = db.get(Retailer, p.retailer_id)
-    if retailer.user_id == customer.user_id:
+    if retailer_service.owned_by_person(db, retailer, customer.user_id):
         raise DomainError("You cannot rate your own shop", code="own_shop")
     comment = (comment or "").strip()[:1000] or None
     review = db.scalar(select(Review).where(Review.source_type == source_type, Review.source_id == source_id)
@@ -153,7 +154,7 @@ def resolve(db: Session, user: User, review_id: uuid.UUID, hide: bool) -> Review
         raise NotFound("Flagged review not found")
     if review.resolved_at is not None:
         raise DomainError("Already resolved", code="review_resolved")
-    if db.get(Retailer, review.retailer_id).user_id == user.id:
+    if retailer_service.owned_by_person(db, db.get(Retailer, review.retailer_id), user.id):
         raise Forbidden("Admins cannot moderate reviews of their own shop", code="own_shop")
     review.is_hidden, review.resolved_at, review.resolved_by_user_id = hide, clock.now(), user.id
     db.flush()

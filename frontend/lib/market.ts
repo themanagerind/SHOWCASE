@@ -73,7 +73,6 @@ export type MarketSearch = { mode: "radius" | "city" | "none"; city: string | nu
 export type MarketMe = {
   customer_id: string;
   has_name: boolean;
-  is_shop_owner: boolean; // shop owners sell in their shop, not here
   active_count: number;
   max_active: number;
   photo_url: string | null;

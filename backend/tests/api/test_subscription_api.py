@@ -50,9 +50,15 @@ def make_admin_token(db, login, phone, role):
 
 # ---- retailer side ----------------------------------------------------------------------------
 
-def test_new_shop_gets_trial_automatically(client, login, db):
+def test_trial_starts_when_the_shop_is_approved(client, login, db):
+    """Owner decision 2026-12-06: no trial while the shop waits for approval; it starts on approval."""
     set_setting(db, "trial", {"enabled": True, "duration_value": 30, "duration_unit": "days", "plan_code": "PRO"})
-    token, shop = create_shop(client, login, db=db, plan=None)
+    token, shop = create_shop(client, login, db=db, plan=None, approve=False)
+    assert client.get("/api/v1/subscriptions/me", headers=auth(token)).json()["status"] is None
+    assert client.get("/api/v1/retailers/sharma-electronics").status_code == 404  # pending: not online
+    admin = make_admin_token(db, login, "9000000001", "SUPER_ADMIN")
+    assert client.post(f"/api/v1/admin/retailers/{shop['id']}/approve", headers=auth(admin)).status_code == 200
+    token = login("9876543210")["access_token"]
     me = client.get("/api/v1/subscriptions/me", headers=auth(token)).json()
     assert (me["status"], me["plan_code"]) == ("TRIAL", "PRO")
     assert client.get("/api/v1/retailers/sharma-electronics").status_code == 200  # live during trial

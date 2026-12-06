@@ -26,6 +26,12 @@ Revenue model: SUBSCRIPTION ONLY. No commission. There is NO free plan.
 2. **Retailer**: manages shop profile, products, customers, bookings, wallet, analytics, leads.
 3. **Platform Admin**: manages retailers, plans, trials, pricing, offers, grace periods, couriers, disputes.
 
+**Separate accounts (owner decision 2026-12-06).** A customer and a retailer are two separate accounts, even with the same phone number; their data never mix (`users.phone` is unique per `account_type` CUSTOMER / RETAILER).
+- Shop owners log in at `/retailer/login` (the customer login links to it, and back). The retailer account has only the shop: no wallet, bookings, favourites, profile or marketplace (`customer_account_only`). The customer account has no shop (`retailer_account_only`). The admin role belongs to the customer account.
+- Retailers, and customers who are not THE-MANAGER members, sign up directly on Showcase.
+- "Your own shop" (no joining, reviewing, booking or rewards at it) means a shop whose account has the same phone number.
+- **Shop approval.** A new shop is PENDING until a SUPER_ADMIN approves it; it is not online (not public, not in discovery or search) until then. While pending the owner can fill in shop details and add products within the smallest plan's limits (BASIC, 5). The free trial starts on approval; a plan can be bought only after approval (`shop_not_approved`). The admin can reject with a reason (3–300 characters) that the owner sees on the dashboard; the owner fixes the details and resubmits (back to PENDING). Approve and reject are audited (`shop_approved`, `shop_rejected`); any admin can see the "Shop approvals" list, only SUPER_ADMIN can decide. Notifications are on the dashboard only for now. Shops that existed before this change are APPROVED, and each moved to a new retailer account with the same phone (migration `0017`).
+
 ## 4. Core Features
 
 ### 4.1 Retailer Storefront
@@ -219,7 +225,7 @@ Revenue model: SUBSCRIPTION ONLY. No commission. There is NO free plan.
 People (not businesses) buy and sell their own used items. Showcase only connects buyer and seller; it never handles payment or delivery.
 
 - **Rules changed by the owner on 2026-12-06 (these win over anything below that says otherwise):**
-  - **Only ordinary users sell.** A user who has a Showcase shop cannot list here (`shop_owner_cannot_sell`); shop owners sell in their shop. They can still browse and contact sellers on WhatsApp. When a user opens a shop, their unsold items are deleted with their photos at once.
+  - **Customer accounts only (updated 2026-12-06 with the separate accounts in §3).** The marketplace is used from the customer account; a retailer account cannot open it (`customer_account_only`). A person who also has a shop may still sell from their customer account. (This replaces the earlier "shop owners cannot sell" rule.)
   - **At most 5 active items at a time** (unchanged).
   - **One photo per item** (required). An item has exactly one photo.
   - **An item leaves with its photo.** Removed by the seller → item and photo deleted. Marked sold → photo deleted, and only a bare record stays so the profile can show "items sold". After **30 days** → item and photo deleted by the nightly job (03:45 UTC); there is **no renewal**, the seller lists it again with a photo. Until the job runs, an expired item is shown to nobody.
@@ -271,7 +277,7 @@ People (not businesses) buy and sell their own used items. Showcase only connect
 - **Owner decisions (2026-10-18):**
   - Billing cycles: **monthly or yearly — the retailer chooses**. Yearly default = "4 months free". Prices are **GST-inclusive** (18%, shown separately on the receipt).
   - Payment: **Razorpay** (keys added to `.env` when the account is ready). Until then, and for retailers who pay by UPI/cash, an admin records the payment manually ("Mark paid"). Every payment, either way, is recorded with its period.
-  - Free trial default: **enabled, 30 days, PRO plan**; given once per retailer, started automatically when the shop is created.
+  - Free trial default: **enabled, 30 days, PRO plan**; given once per retailer, started automatically when the platform owner **approves** the shop (§3; before 2026-12-06: when the shop was created).
   - Trial ending without payment → **GRACE** (default 7 days) → EXPIRED, same as a paid period.
   - **Plan change** (e.g. BASIC → PRO) by the retailer takes effect **from the next renewal** (the paid period starts when the current one ends). An admin can change the plan **immediately**.
   - Paying before the current period/trial ends adds the new period after it (no days lost).
