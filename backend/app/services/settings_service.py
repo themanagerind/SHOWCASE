@@ -12,7 +12,12 @@ DEFAULTS: dict[str, dict] = {
     "grace_days_default": {"days": 7},
     "gst": {"rate_bps": 1800, "inclusive": True},
     "shipping_markup": {"type": "FIXED", "value_paise": 0},
+    # Which SHOWCASE logo the dashboards show as a watermark (owner request 2026-12-06); files in
+    # frontend/public/logos/<name>.png.
+    "brand": {"logo": "gadgets"},
 }
+
+LOGOS = ("gadgets", "fashion")
 
 
 def get(db: Session, key: str) -> dict:
@@ -36,6 +41,8 @@ def validate(key: str, value: dict) -> dict:
     elif key == "gst":
         need(isinstance(value.get("rate_bps"), int) and 0 <= value["rate_bps"] <= 2800, "GST rate 0-28%")
         need(isinstance(value.get("inclusive"), bool), "gst.inclusive must be true/false")
+    elif key == "brand":
+        need(value.get("logo") in LOGOS, f"logo must be one of {', '.join(LOGOS)}")
     elif key == "shipping_markup":
         need(value.get("type") in ("FIXED", "PERCENT") and isinstance(value.get("value_paise"), int), "invalid markup")
     return {k: value[k] for k in DEFAULTS[key]}

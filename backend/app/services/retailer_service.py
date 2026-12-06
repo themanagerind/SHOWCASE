@@ -15,7 +15,7 @@ SLUG_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{1,58})[a-z0-9]$")
 # Every top-level frontend route must be here, or a shop link would open that page (tests check frontend/app).
 RESERVED_SLUGS = {
     "welcome", "retailer", "favourites", "profile", "offline", "manifest", "sw", "icon", "icons", "events",
-    "me", "api", "admin", "app", "login", "logo", "logout", "signup", "auth", "settings", "shops", "shop", "retailers",
+    "me", "api", "admin", "app", "login", "logo", "logos", "logout", "signup", "auth", "settings", "shops", "shop", "retailers",
     "discover", "search", "credits", "wallet", "bookings", "orders", "help", "market", "about", "terms", "privacy", "static", "_next",
     "screenshots", "robots", "sitemap", "not-found",
 }

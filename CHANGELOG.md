@@ -220,3 +220,10 @@
 - The owner's logo is `frontend/public/logo.png` (white background made transparent, 600 px wide); if the file is missing the watermark shows nothing (no broken image).
 - Service-worker cache bumped to v4 so the offline page picks up the new name; "logo" is now a reserved shop link.
 - No logic change; 374 backend tests pass, typecheck, lint and build clean.
+
+## Brand — choose the dashboard logo in admin Settings (owner request 2026-12-06)
+- Two SHOWCASE logos in `frontend/public/logos/`: "gadgets" (default, the first logo) and "fashion" (clothes and gadgets); white backgrounds made transparent.
+- Admin Settings has a "Logo (dashboard watermark)" card with both logos as picture options; only a SUPER_ADMIN can save, and the change is audited (`setting_brand_changed`).
+- New public `GET /api/v1/brand` returns the chosen logo; the watermark loads it (remembered on the device so the next page shows it at once).
+- Only known logo names are accepted (`invalid_setting` otherwise); "logos" is a reserved shop link.
+- 1 new test (375 total); browser-checked at 360 px: switching the logo changes the retailer and admin watermark.

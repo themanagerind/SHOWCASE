@@ -9,7 +9,14 @@ type Settings = {
   trial: { enabled: boolean; duration_value: number; duration_unit: "days" | "months"; plan_code: string };
   grace_days_default: { days: number };
   gst: { rate_bps: number; inclusive: boolean };
+  brand: { logo: string };
 };
+
+/** Logos in public/logos/ (keep in sync with settings_service.LOGOS). */
+const LOGOS = [
+  { code: "gadgets", label: "Gadgets (headphones, phone, watch, shoe)" },
+  { code: "fashion", label: "Fashion + gadgets (t-shirt, hoodie, jeans, phone, watch, shoe)" },
+];
 
 export default function AdminSettings() {
   const ok = useAdminGate();
@@ -22,6 +29,7 @@ export default function AdminSettings() {
     try {
       await api(`/admin/settings/${key}`, { method: "PUT", body: JSON.stringify(s![key]) });
       setMsg({ ok: true, text: `${key} saved` });
+      if (key === "brand") try { localStorage.setItem("showcase.logo", `/logos/${s!.brand.logo}.png`); } catch { /* ignore */ }
     } catch (e) { setMsg({ ok: false, text: adminError(e) }); }
   }
 
@@ -33,6 +41,21 @@ export default function AdminSettings() {
       {msg && <div className={msg.ok ? "success" : "banner warn"}>{msg.text}</div>}
       {!isSuper && <div className="banner">{VIEW_ONLY_NOTE}</div>}
       <fieldset className="plain stack" disabled={!isSuper}>
+        <div className="card stack">
+          <h2>Logo (dashboard watermark)</h2>
+          <div className="logo-pick">
+            {LOGOS.map((l) => (
+              <label key={l.code} className={`logo-opt ${s.brand.logo === l.code ? "on" : ""}`}>
+                <input type="radio" name="logo" value={l.code} checked={s.brand.logo === l.code}
+                  onChange={() => setS({ ...s, brand: { logo: l.code } })} />
+                { }
+                <img src={`/logos/${l.code}.png`} alt={l.label} />
+                <span className="note">{l.label}</span>
+              </label>
+            ))}
+          </div>
+          <button className="btn" onClick={() => save("brand")}>Save logo</button>
+        </div>
         <div className="card stack">
           <h2>Free trial (new shops)</h2>
           <label className="check"><input type="checkbox" checked={s.trial.enabled} onChange={(e) => setS({ ...s, trial: { ...s.trial, enabled: e.target.checked } })} /> Enabled</label>
