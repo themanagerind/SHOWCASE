@@ -234,3 +234,10 @@
 - Checked on the QA database: `/sharma-electronics` and `/gupta-kirana` load, and +919876543210 has one customer and one retailer account.
 - No app code change; 375 backend tests pass.
 - Found while writing the Docker steps for local testing on Windows.
+
+## Home page — SHOWCASE logo in the centre (owner request 2026-12-06)
+- The first card on the home page now shows the logo chosen in admin Settings, centred, with the tagline under it.
+- The page heading stays for screen readers and search engines (visually hidden while the logo shows).
+- The watermark and the home logo share one helper (`lib/brand.ts`), so both follow the Settings choice.
+- No backend change; 375 tests pass, typecheck, lint and build clean.
+- Checked in the browser at 360 px and 1280 px: the card and buttons are centred.

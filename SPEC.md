@@ -338,7 +338,7 @@ app/
 - Money in paise (integers), all timestamps in UTC, display in IST.
 - Dockerized setup (docker-compose: api, postgres+postgis, redis, celery worker/beat), env-based config, OpenAPI docs.
 
-- Brand (owner request 2026-12-06): the app name is written **SHOWCASE** in capitals everywhere, in every language. Retailer and admin dashboard pages carry the SHOWCASE logo as a faint watermark (files in `public/logos/`: `gadgets` (default) and `fashion`). A SUPER_ADMIN picks the logo in admin Settings (setting `brand`, audited); the app reads it from the public `GET /api/v1/brand`.
+- Brand (owner request 2026-12-06): the app name is written **SHOWCASE** in capitals everywhere, in every language. The home page shows the logo centred in its first card, and retailer and admin dashboard pages carry it as a faint watermark (files in `public/logos/`: `gadgets` (default) and `fashion`). A SUPER_ADMIN picks the logo in admin Settings (setting `brand`, audited); the app reads it from the public `GET /api/v1/brand`.
 
 ## 9. Build Order
 

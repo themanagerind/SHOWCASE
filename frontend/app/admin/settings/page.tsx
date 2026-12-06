@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import AdminNav from "@/components/AdminNav";
 import { api } from "@/lib/api";
+import { rememberLogo } from "@/lib/brand";
 import { adminError, useAdminGate, useIsSuperAdmin, VIEW_ONLY_NOTE } from "@/lib/admin";
 
 type Settings = {
@@ -29,7 +30,7 @@ export default function AdminSettings() {
     try {
       await api(`/admin/settings/${key}`, { method: "PUT", body: JSON.stringify(s![key]) });
       setMsg({ ok: true, text: `${key} saved` });
-      if (key === "brand") try { localStorage.setItem("showcase.logo", `/logos/${s!.brand.logo}.png`); } catch { /* ignore */ }
+      if (key === "brand") rememberLogo(`/logos/${s!.brand.logo}.png`);
     } catch (e) { setMsg({ ok: false, text: adminError(e) }); }
   }
 

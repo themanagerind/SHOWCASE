@@ -283,3 +283,9 @@ fieldset.plain:disabled { opacity: .7; }
 .logo-opt.on { border-color: var(--navy); box-shadow: 0 0 0 2px var(--navy) inset; }
 .logo-opt img { width: 100%; height: auto; }
 .logo-opt input { width: 20px; height: 20px; }
+
+/* Home: the chosen SHOWCASE logo, centred in the first card. */
+.home-hero { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; }
+.home-hero .muted { margin: 0; }
+.home-logo { width: min(100%, 300px); height: auto; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
