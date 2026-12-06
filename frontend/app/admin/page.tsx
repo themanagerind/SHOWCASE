@@ -3,54 +3,103 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import AdminNav from "@/components/AdminNav";
-import { api } from "@/lib/api";
-import { type AdminRow, dt, useAdminGate } from "@/lib/admin";
+import { api, rupees } from "@/lib/api";
+import { dt, useAdminGate } from "@/lib/admin";
 
-const STATUSES = ["", "TRIAL", "ACTIVE", "GRACE", "EXPIRED", "CANCELLED"];
+type Overview = {
+  generated_at: string;
+  approvals: { pending: number; oldest_waiting_since: string | null };
+  users: { total: number; today: number; last_7_days: number; last_30_days: number; from_the_manager: number };
+  shops: {
+    total: number; approved: number; pending: number; rejected: number; on_trial: number; expired: number;
+    new_last_30_days: number; live_by_plan: Record<string, number>;
+  };
+  revenue: {
+    this_month_paise: number; last_month_paise: number; total_paise: number; online_total_paise: number;
+    manual_total_paise: number; payments_this_month: number;
+  };
+  marketplace: { active_items: number; sold_total: number; sold_last_30_days: number; listed_last_30_days: number; active_sellers: number };
+};
 
-export default function AdminRetailers() {
+const Stat = ({ n, label, href }: { n: string | number; label: string; href?: string }) => {
+  const body = <><div className="num">{n}</div><div className="lbl">{label}</div></>;
+  return href ? <Link className="stat stat-link" href={href}>{body}</Link> : <div className="stat">{body}</div>;
+};
+
+/** Admin home: approval requests, users and shops, plan income, marketplace (owner request 2026-12-06). */
+export default function AdminOverview() {
   const ok = useAdminGate();
-  const [q, setQ] = useState("");
-  const [status, setStatus] = useState("");
-  const [data, setData] = useState<{ total: number; items: AdminRow[] } | null>(null);
+  const [o, setO] = useState<Overview | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => { if (ok) api<Overview>("/admin/overview").then(setO, () => setFailed(true)); }, [ok]);
 
-  useEffect(() => {
-    if (!ok) return;
-    const id = setTimeout(() => {
-      const qs = new URLSearchParams({ limit: "100" });
-      if (q.trim()) qs.set("q", q.trim());
-      if (status === "NONE") qs.set("no_plan", "true");
-      else if (status) qs.set("status", status);
-      api<{ total: number; items: AdminRow[] }>(`/admin/retailers?${qs}`).then(setData);
-    }, 250);
-    return () => clearTimeout(id);
-  }, [ok, q, status]);
-
-  if (!ok) return <main><div className="card">Loading…</div></main>;
+  if (!ok || !o) return <main className="wide"><div className="card">{failed ? "Could not load. Try again." : "Loading…"}</div></main>;
+  const { approvals: a, users: u, shops: s, revenue: r, marketplace: m } = o;
   return (
     <main className="stack wide">
       <AdminNav />
-      <h1>Retailers {data && <span className="muted">({data.total})</span>}</h1>
-      <div className="row">
-        <input type="text" aria-label="Search shop, phone, city" placeholder="Search shop, phone, city" value={q} onChange={(e) => setQ(e.target.value)} />
-        <select aria-label="Subscription status" value={status} onChange={(e) => setStatus(e.target.value)} style={{ flex: "0 0 140px" }}>
-          {STATUSES.map((s) => <option key={s} value={s}>{s || "All statuses"}</option>)}
-          <option value="NONE">No plan</option>
-        </select>
-      </div>
-      {data?.items.map((r) => (
-        <Link key={r.id} href={`/admin/retailers/${r.id}`} className="card prow plink">
-          <div className="info">
-            <div className="pname">{r.shop_name}</div>
-            <div className="muted">{r.phone} · <span className="cap">{r.city}</span> · /{r.slug}</div>
+      <h1>Overview</h1>
+      <div className="note">Updated {dt(o.generated_at)} · days and months in Indian time</div>
+
+      <section className="card stack">
+        <h2>Approval requests</h2>
+        {a.pending > 0 ? (
+          <div className="banner warn">
+            <b>{a.pending}</b> shop{a.pending === 1 ? "" : "s"} waiting for approval
+            {a.oldest_waiting_since && <> · oldest since {dt(a.oldest_waiting_since)}</>}
           </div>
-          <div style={{ textAlign: "right" }}>
-            <div><span className="plan-pill">{r.plan_code ?? "—"}</span></div>
-            <div className={`status-pill ${r.status === "EXPIRED" || !r.status ? "bad" : ""}`}>{r.status ?? "NO PLAN"}</div>
-            <div className="note">{r.status === "GRACE" ? `grace → ${dt(r.grace_ends_at)}` : dt(r.current_period_end)}</div>
-          </div>
-        </Link>
-      ))}
+        ) : <div className="banner ok">No shop is waiting.</div>}
+        <Link className="btn" href="/admin/approvals">Open shop approvals</Link>
+      </section>
+
+      <section className="card stack">
+        <h2>Users</h2>
+        <div className="stats">
+          <Stat n={u.total} label="Customers in total" href="/admin/users" />
+          <Stat n={u.today} label="New today" />
+          <Stat n={u.last_7_days} label="New in 7 days" />
+          <Stat n={u.last_30_days} label="New in 30 days" />
+          <Stat n={u.from_the_manager} label="Came from THE-MANAGER" />
+        </div>
+      </section>
+
+      <section className="card stack">
+        <h2>Shops</h2>
+        <div className="stats">
+          <Stat n={s.approved} label="Approved" href="/admin/retailers" />
+          <Stat n={s.pending} label="Waiting for approval" href="/admin/approvals" />
+          <Stat n={s.rejected} label="Rejected" />
+          <Stat n={s.new_last_30_days} label="New in 30 days" />
+          <Stat n={s.live_by_plan.BASIC ?? 0} label="Live on BASIC" />
+          <Stat n={s.live_by_plan.PRO ?? 0} label="Live on PRO" />
+          <Stat n={s.live_by_plan.PREMIUM ?? 0} label="Live on PREMIUM" />
+          <Stat n={s.on_trial} label="On free trial" />
+          <Stat n={s.expired} label="Plan expired" />
+        </div>
+      </section>
+
+      <section className="card stack">
+        <h2>Income from plans</h2>
+        <div className="stats">
+          <Stat n={rupees(r.this_month_paise)} label={`This month (${r.payments_this_month} payment${r.payments_this_month === 1 ? "" : "s"})`} />
+          <Stat n={rupees(r.last_month_paise)} label="Last month" />
+          <Stat n={rupees(r.total_paise)} label="Total" />
+          <Stat n={rupees(r.online_total_paise)} label="Total online (Razorpay)" />
+          <Stat n={rupees(r.manual_total_paise)} label="Total recorded by admin" />
+        </div>
+        <div className="note">Amounts include GST.</div>
+      </section>
+
+      <section className="card stack">
+        <h2>Community Marketplace</h2>
+        <div className="stats">
+          <Stat n={m.active_items} label="Items on sale now" />
+          <Stat n={m.active_sellers} label="People selling now" />
+          <Stat n={m.listed_last_30_days} label="Listed in 30 days" />
+          <Stat n={m.sold_last_30_days} label="Sold in 30 days" />
+          <Stat n={m.sold_total} label="Sold in total" />
+        </div>
+      </section>
     </main>
   );
 }

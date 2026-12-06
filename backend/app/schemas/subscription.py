@@ -128,6 +128,7 @@ class AdminRetailerDetail(BaseModel):
     grace_days: int
     offers: list[OfferOut]
     audit: list[AuditOut]
+    stats: dict = {}  # shop activity for the admin (owner request 2026-12-06)
 
 
 class ManualPaymentIn(BaseModel):

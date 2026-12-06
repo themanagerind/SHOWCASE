@@ -20,6 +20,15 @@ export type Audit = {
 export type RetailerDetail = {
   retailer: AdminRow; subscription: MySubscription; price_override_paise: number | null;
   price_override_reason: string | null; grace_days: number; offers: Offer[]; audit: Audit[];
+  stats: ShopStats;
+};
+export type ShopStats = {
+  approval_status: string; rejection_reason: string | null; category: string; address: string; created_at: string;
+  active_products: number; customers: number; bookings: Record<string, number>; rating_avg: number; rating_count: number;
+};
+export type AdminCustomer = {
+  id: string; name: string | null; phone: string; city: string | null; pincode: string | null; joined_at: string;
+  signup_source: string; shops_joined: number; bookings: number; wallet_paise: number; has_shop_account: boolean;
 };
 export type AdminPlan = { code: string; name: string; monthly_paise: number; yearly_paise: number; features: Record<string, unknown>; subscribers: number };
 

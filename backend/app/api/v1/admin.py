@@ -29,7 +29,7 @@ from app.schemas.subscription import (
     PlanPriceIn,
     PriceOverrideIn,
 )
-from app.services import product_service, retailer_service, settings_service
+from app.services import admin_report_service, product_service, retailer_service, settings_service
 from app.services import subscription_service as subs
 from app.services.payments.gateway import PaymentGateway
 
@@ -116,6 +116,7 @@ def retailer_detail(retailer_id: uuid.UUID, _: AdminUser = Depends(any_admin), d
         price_override_reason=sub.price_override_reason if sub else None,
         grace_days=subs.grace_days(db, sub) if sub else settings_service.get(db, "grace_days_default")["days"],
         offers=[_offer_out(db, o) for o in offers], audit=[_audit_out(db, a) for a in audit],
+        stats=admin_report_service.shop_stats(db, r),
     )
 
 
@@ -261,3 +262,44 @@ def approve_shop(retailer_id: uuid.UUID, admin: AdminUser = Depends(super_admin)
 def reject_shop(retailer_id: uuid.UUID, body: RejectIn, admin: AdminUser = Depends(super_admin),
                 db: Session = Depends(get_db)):
     return _approval_row(db, retailer_service.reject(db, admin, _retailer(db, retailer_id, admin), body.reason))
+
+
+# --- overview reports and customers (owner request 2026-12-06; view only) -----------------------------------------
+
+class CustomerRowOut(BaseModel):
+    id: uuid.UUID
+    name: str | None
+    phone: str  # full for SUPER_ADMIN (audited), masked for SUPPORT
+    city: str | None
+    pincode: str | None
+    joined_at: datetime
+    signup_source: str
+    shops_joined: int
+    bookings: int
+    wallet_paise: int
+    has_shop_account: bool
+
+
+class CustomerPage(BaseModel):
+    total: int
+    items: list[CustomerRowOut]
+
+
+@router.get("/overview")
+def overview(_: AdminUser = Depends(any_admin), db: Session = Depends(get_db)):
+    """Counts for the admin home: approval requests, users and shops, plan income, marketplace."""
+    return admin_report_service.overview(db)
+
+
+@router.get("/customers", response_model=CustomerPage)
+def customers(q: str | None = Query(None, max_length=60), limit: int = Query(50, ge=1, le=200),
+              offset: int = Query(0, ge=0, le=10_000), admin: AdminUser = Depends(any_admin),
+              db: Session = Depends(get_db)):
+    total, rows = admin_report_service.list_customers(db, admin, q, limit, offset)
+    return CustomerPage(total=total, items=[CustomerRowOut(**r.__dict__) for r in rows])
+
+
+@router.get("/customers/{customer_id}")
+def customer(customer_id: uuid.UUID, admin: AdminUser = Depends(any_admin), db: Session = Depends(get_db)):
+    d = admin_report_service.customer_detail(db, admin, customer_id)
+    return {**d, "customer": CustomerRowOut(**d["customer"].__dict__)}

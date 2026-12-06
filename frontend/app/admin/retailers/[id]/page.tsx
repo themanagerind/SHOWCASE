@@ -47,6 +47,14 @@ export default function AdminRetailer() {
       <div className="card stack">
         <h1>{d.retailer.shop_name}</h1>
         <div className="muted">{d.retailer.phone} · <span className="cap">{d.retailer.city}</span> · <a href={`/${d.retailer.slug}`}>/{d.retailer.slug}</a></div>
+        <div className="note">{d.stats.category} · {d.stats.address} · signed up {dt(d.stats.created_at)} · approval: <b>{d.stats.approval_status}</b>
+          {d.stats.rejection_reason && <> (reason: {d.stats.rejection_reason})</>}</div>
+        <div className="stats">
+          <div className="stat"><div className="num">{d.stats.active_products}</div><div className="lbl">Products online</div></div>
+          <div className="stat"><div className="num">{d.stats.customers}</div><div className="lbl">Customers</div></div>
+          <div className="stat"><div className="num">{d.stats.rating_count ? d.stats.rating_avg.toFixed(1) : "—"}</div><div className="lbl">Rating ({d.stats.rating_count})</div></div>
+          <div className="stat"><div className="num">{d.stats.bookings.PURCHASED ?? 0} / {Object.values(d.stats.bookings).reduce((a, b) => a + b, 0)}</div><div className="lbl">Bookings bought / all</div></div>
+        </div>
         <div>
           <span className="plan-pill">{s.plan_code ?? "—"}</span>
           <span className={`status-pill ${s.status === "EXPIRED" || !s.status ? "bad" : ""}`}>{s.status ?? "NO PLAN"}</span>

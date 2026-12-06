@@ -67,7 +67,9 @@ export default function LoginForm({ account }: { account: "CUSTOMER" | "RETAILER
       // Use the language saved in the profile on this device too (deep audit B7).
       const p = await api<Profile>("/customers/me").catch(() => null);
       if (p?.profile_complete && p.preferred_language in messages) setLang(p.preferred_language as Lang);
-      router.replace(next.startsWith("/retailer") ? "/" : next);
+      // Admins land on the admin overview unless a page asked for somewhere else (owner request 2026-12-06).
+      const isAdmin = !params.get("next") && (await api<{ roles: string[] }>("/auth/me").then((m) => m.roles.includes("admin"), () => false));
+      router.replace(isAdmin ? "/admin" : next.startsWith("/retailer") ? "/" : next);
     });
 
   return (
