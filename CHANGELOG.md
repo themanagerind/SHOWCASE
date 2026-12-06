@@ -402,3 +402,10 @@
 - `npm audit` now reports 0 vulnerabilities (it was 8: 1 critical, 7 moderate).
 - Typecheck, lint (same 14 warnings as before, 0 errors) and production build pass.
 - Only `frontend/package-lock.json` changed.
+
+## Audit fix P10-01 — faster home page
+- The logo is now served as WebP (~54 KB instead of ~230 KB PNG). Old cached `.png` links are switched to `.webp` automatically.
+- The home page keeps space for the logo and the three buttons from the first paint, so the page no longer jumps.
+- Lighthouse (home, mobile): performance 75 → 90–91, layout shift (CLS) 0.18 → 0.055, page weight 482 KB → 305 KB.
+- `/api/v1/brand` returns `.webp`; the pytest brand checks were updated.
+- SPEC §8 (brand) updated.

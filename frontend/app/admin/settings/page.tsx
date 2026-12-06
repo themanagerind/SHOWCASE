@@ -30,7 +30,7 @@ export default function AdminSettings() {
     try {
       await api(`/admin/settings/${key}`, { method: "PUT", body: JSON.stringify(s![key]) });
       setMsg({ ok: true, text: `${key} saved` });
-      if (key === "brand") rememberLogo(`/logos/${s!.brand.logo}.png`);
+      if (key === "brand") rememberLogo(`/logos/${s!.brand.logo}.webp`);
     } catch (e) { setMsg({ ok: false, text: adminError(e) }); }
   }
 
@@ -50,7 +50,7 @@ export default function AdminSettings() {
                 <input type="radio" name="logo" value={l.code} checked={s.brand.logo === l.code}
                   onChange={() => setS({ ...s, brand: { logo: l.code } })} />
                 { }
-                <img src={`/logos/${l.code}.png`} alt={l.label} />
+                <img src={`/logos/${l.code}.webp`} alt={l.label} />
                 <span className="note">{l.label}</span>
               </label>
             ))}

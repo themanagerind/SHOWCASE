@@ -20,4 +20,4 @@ def brand(db: Session = Depends(get_db)):
     logo = settings_service.get(db, "brand")["logo"]
     if logo not in settings_service.LOGOS:  # a stored value from an older list falls back to the default
         logo = settings_service.DEFAULTS["brand"]["logo"]
-    return BrandOut(logo=logo, logo_url=f"/logos/{logo}.png")
+    return BrandOut(logo=logo, logo_url=f"/logos/{logo}.webp")

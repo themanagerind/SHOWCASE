@@ -24,16 +24,21 @@ export default function Home() {
     <main className="home-center">
       <div className="card home-hero">
         {/* The logo already shows the name; the heading stays for screen readers and search engines. */}
-        {logo && <img className="home-logo" src={logo} alt="" width={600} height={470} />}
-        <h1 className={logo ? "sr-only" : undefined}>{t("appName")}</h1>
+        {/* Space for the logo is kept from the first paint, so nothing jumps when it arrives (audit P10-01). */}
+        <div className="home-logo-box">
+          {logo && <img className="home-logo" src={logo} alt="" width={600} height={470} fetchPriority="high" />}
+        </div>
+        <h1 className="sr-only">{t("appName")}</h1>
         <p className="muted">{t("tagline")}</p>
-        {guest && (
-          <div className="stack home-actions">
-            <Link className="btn" href="/login">{t("login")}</Link>
-            <Link className="btn secondary" href="/signup">{t("signup")}</Link>
-            <Link className="btn secondary caps" href="/discover">📍 {t("discover")}</Link>
-          </div>
-        )}
+        <div className="stack home-actions">
+          {guest && (
+            <>
+              <Link className="btn" href="/login">{t("login")}</Link>
+              <Link className="btn secondary" href="/signup">{t("signup")}</Link>
+              <Link className="btn secondary caps" href="/discover">📍 {t("discover")}</Link>
+            </>
+          )}
+        </div>
       </div>
     </main>
   );

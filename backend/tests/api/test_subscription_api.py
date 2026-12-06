@@ -229,13 +229,13 @@ def test_admin_me_reports_role_so_support_sees_view_only(client, login, db):
 
 def test_dashboard_logo_is_chosen_in_settings(client, login, db):
     """Owner request 2026-12-06: the dashboard watermark logo can be switched in admin Settings."""
-    assert client.get("/api/v1/brand").json() == {"logo": "gadgets", "logo_url": "/logos/gadgets.png"}
+    assert client.get("/api/v1/brand").json() == {"logo": "gadgets", "logo_url": "/logos/gadgets.webp"}
     support = make_admin_token(db, login, "9000000002", "SUPPORT")
     assert client.put("/api/v1/admin/settings/brand", json={"logo": "fashion"}, headers=auth(support)).status_code == 403
     sa = make_admin_token(db, login, "9000000001", "SUPER_ADMIN")
     r = client.put("/api/v1/admin/settings/brand", json={"logo": "../../etc"}, headers=auth(sa))
     assert r.status_code == 400 and r.json()["error"] == "invalid_setting"
     assert client.put("/api/v1/admin/settings/brand", json={"logo": "fashion"}, headers=auth(sa)).status_code == 200
-    assert client.get("/api/v1/brand").json()["logo_url"] == "/logos/fashion.png"
+    assert client.get("/api/v1/brand").json()["logo_url"] == "/logos/fashion.webp"
     actions = [a["action"] for a in client.get("/api/v1/admin/audit", headers=auth(sa)).json()]
     assert "setting_brand_changed" in actions
