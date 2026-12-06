@@ -112,3 +112,12 @@ def test_large_json_is_gzipped_but_auth_answers_are_not(client, login):
     assert r.status_code == 200 and "content-encoding" not in r.headers
     small = client.get("/api/v1/app-info", headers={"Accept-Encoding": "gzip"})
     assert "content-encoding" not in small.headers  # under 1 KB: not worth compressing
+
+
+def test_api_container_hides_server_banner():
+    """Audit P5-02: the API must not announce `server: uvicorn` (and so its version range) to the internet."""
+    from pathlib import Path
+
+    compose = (Path(__file__).resolve().parents[3] / "docker-compose.yml").read_text()
+    api_cmd = next(line for line in compose.splitlines() if "uvicorn app.main:app" in line)
+    assert "--no-server-header" in api_cmd

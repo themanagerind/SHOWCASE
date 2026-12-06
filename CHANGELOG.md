@@ -353,3 +353,10 @@
 - New `app/core/log_privacy.py` filter on `uvicorn.access`, installed once when the app starts.
 - Checked on a real uvicorn run: the log line shows `lat=…&lng=…&q=…`.
 - 3 new pytest; SPEC §8 updated.
+
+## Audit fix P5-02 — server name hidden
+- The API no longer answers with `server: uvicorn`, so outsiders cannot easily see which server software runs.
+- Done with uvicorn `--no-server-header` in `docker-compose.yml`.
+- The web app already hid `x-powered-by`.
+- 1 new pytest checks that the compose command keeps the flag.
+- SPEC §8 updated.
