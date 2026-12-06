@@ -1,12 +1,14 @@
 from pydantic import BaseModel
 
+from app.schemas.retailer import OwnPhoto
+
 
 class DiscoveredShopOut(BaseModel):
     slug: str
     shop_name: str
     category: str
     city: str
-    photo: str | None
+    photo: OwnPhoto
     rating_avg: float
     rating_count: int
     distance_m: float | None
@@ -23,7 +25,7 @@ class DiscoveryOut(BaseModel):
 class FoundProductOut(BaseModel):
     id: str
     name: str
-    photo: str | None
+    photo: OwnPhoto
     price_paise: int
     mrp_paise: int | None
     wallet_discount_paise: int

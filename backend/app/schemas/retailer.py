@@ -21,12 +21,24 @@ OWN_PHOTO_URL = re.compile(r"^/api/v1/retailers/media/([0-9a-f]{8}-[0-9a-f]{4}-[
 
 
 def _check_photo(url: str) -> str:
-    """Photos are shown to every visitor: an uploaded photo, or an https link (no huge strings / data: URLs)."""
+    """Photos are shown to every visitor, so only photos uploaded to SHOWCASE are accepted. Links to other websites
+    would let that website see who opens the shop page (IP address, time) - audit P5-03, 2026-12-06."""
     if OWN_PHOTO_URL.match(url):
         return url
-    if len(url) > 500 or not url.startswith("https://") or any(c in url for c in ' "\'<>\n\r\t'):
-        raise ValueError("Photo must be an https:// link of at most 500 characters")
-    return url
+    raise ValueError("Upload the photo from your phone; links to other websites are not allowed")
+
+
+def own_photos(urls: list[str] | None) -> list[str]:
+    """Output filter: a photo link saved before the P5-03 fix that points to another website is not shown."""
+    return [u for u in urls or [] if OWN_PHOTO_URL.match(u)]
+
+
+def own_photo(url: str | None) -> str | None:
+    return url if url and OWN_PHOTO_URL.match(url) else None
+
+
+OwnPhotoList = Annotated[list[str], AfterValidator(own_photos)]
+OwnPhoto = Annotated[str | None, AfterValidator(own_photo)]
 
 
 PhotoUrl = Annotated[str, AfterValidator(_check_photo)]
@@ -134,7 +146,7 @@ class RetailerPublicOut(BaseModel):
     shop_name: str
     category: str
     description: str | None
-    photos: list[str]
+    photos: OwnPhotoList
     address_line: str
     city: str
     state: str | None
@@ -222,7 +234,7 @@ class ProductOut(BaseModel):
     mrp_paise: int | None
     wallet_discount_paise: int
     stock_qty: int
-    photos: list[str]
+    photos: OwnPhotoList
     is_active: bool
     activated_at: datetime | None
 

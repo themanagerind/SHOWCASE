@@ -5,6 +5,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, model_validator
 
 from app.models.enums import JoinSource
+from app.schemas.retailer import OwnPhoto
 
 PINCODE = r"^[1-9][0-9]{5}$"
 LANGUAGES = r"^(en|hi|gu|mr|te|bn|kn|or)$"  # SPEC 8: UI languages; extend together with frontend/lib/locales
@@ -60,7 +61,7 @@ class FavouriteOut(BaseModel):
     shop_name: str
     category: str
     city: str
-    photo: str | None
+    photo: OwnPhoto
     whatsapp_url: str | None
     source: JoinSource
     joined_at: datetime

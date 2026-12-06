@@ -381,3 +381,10 @@
 - Photos on hidden or removed products are kept, so a product that comes back still has its photo.
 - 1 new pytest (shop, product, hidden-product and fresh uploads stay; only the unused old one goes).
 - SPEC §4.2a updated.
+
+## Audit fix P5-03 — no photos from other websites
+- Shop and product photos must now be photos uploaded to SHOWCASE; an outside `https://` link is refused (422).
+- Old outside links saved earlier are no longer sent to anyone (storefront, discovery, favourites, owner view).
+- An outside photo let that website see every visitor's IP address and time (tracking).
+- 2 pytest (refuse links incl. a marketplace photo path; old links hidden on storefront and owner view).
+- SPEC §4.2a updated.

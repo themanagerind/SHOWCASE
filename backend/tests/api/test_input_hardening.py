@@ -7,16 +7,19 @@ from app.models import Subscription
 from tests.api.test_retailer_api import SHOP, create_shop
 from tests.api.test_subscription_api import make_admin_token
 from tests.conftest import auth
+from tests.api.test_market_api import jpeg
 from tests.factories import product_data
 
 
-def test_photos_must_be_short_https_links(client, login, db):
+def test_photos_must_be_own_uploads(client, login, db):
+    """Audit P5-03: only photos uploaded to SHOWCASE; a link to another website (even https) is refused."""
     t = login()["access_token"]
     for bad in ["javascript:alert(1)", "data:text/html,<script>x</script>", "http://plain.example/a.jpg",
-                "https://x.example/" + "a" * 600]:
+                "https://x.example/" + "a" * 600, "https://cdn.example/a.jpg",
+                "/api/v1/retailers/media/not-a-uuid.jpg", "/api/v1/market/media/00000000-0000-0000-0000-000000000000.jpg"]:
         r = client.post("/api/v1/retailers", json={**SHOP, "photos": [bad]}, headers=auth(t))
         assert r.status_code == 422, bad
-    token, _ = create_shop(client, login, db=db, phone="9876543211", slug="ok-shop", photos=["https://cdn.example/a.jpg"])
+    token, _ = create_shop(client, login, db=db, phone="9876543211", slug="ok-shop")
     r = client.post("/api/v1/retailers/me/products", json=product_data(1, photos=["javascript:x"]), headers=auth(token))
     assert r.status_code == 422
 
@@ -57,3 +60,20 @@ def test_admin_search_treats_percent_literally(client, login, db):
     admin = make_admin_token(db, login, "9000000001", "SUPPORT")
     assert client.get("/api/v1/admin/retailers", params={"q": "%"}, headers=auth(admin)).json()["total"] == 0
     assert client.get("/api/v1/admin/retailers", params={"q": "sharma"}, headers=auth(admin)).json()["total"] == 1
+
+
+def test_old_outside_photo_links_are_not_shown(client, login, db):
+    """Audit P5-03: a link to another website saved before the fix is no longer sent to visitors."""
+    from sqlalchemy import update
+
+    from app.models import Product, Retailer
+
+    token, _ = create_shop(client, login, db=db, slug="old-links")
+    own = client.post("/api/v1/retailers/me/photos", content=jpeg(), headers={**auth(token), "Content-Type": "image/jpeg"}).json()["url"]
+    pid = client.post("/api/v1/retailers/me/products", json=product_data(1, photos=[own]), headers=auth(token)).json()["id"]
+    db.execute(update(Retailer).where(Retailer.slug == "old-links").values(photos=["https://tracker.example/p.jpg", own]))
+    db.execute(update(Product).where(Product.id == pid).values(photos=["https://tracker.example/q.jpg", own]))
+    db.commit()
+    page = client.get("/api/v1/retailers/old-links").text
+    assert "tracker.example" not in page and own in page
+    assert "tracker.example" not in client.get("/api/v1/retailers/me", headers=auth(token)).text

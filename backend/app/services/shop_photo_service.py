@@ -62,7 +62,9 @@ def check_photos(db: Session, retailer: Retailer | None, photos: list[str] | Non
 
 
 def visible(photos: list[str], max_photos: int | None) -> list[str]:
-    """After a plan downgrade, customers see only the first max_photos (nothing is deleted)."""
+    """After a plan downgrade, customers see only the first max_photos (nothing is deleted). Old links to other
+    websites are never shown (audit P5-03)."""
+    photos = [u for u in photos or [] if OWN_URL.match(u)]
     return photos[:max_photos] if max_photos is not None else photos
 
 
