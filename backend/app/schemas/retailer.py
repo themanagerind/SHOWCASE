@@ -179,6 +179,7 @@ class RetailerOwnerOut(RetailerPublicOut):
     share_link: str
     approval_status: str  # PENDING | APPROVED | REJECTED | SUSPENDED: online only when APPROVED
     rejection_reason: str | None = None
+    deletion_requested_at: datetime | None = None  # asked the platform owner to delete this shop (DPDP, audit P6-01)
 
 
 class ShareOut(BaseModel):

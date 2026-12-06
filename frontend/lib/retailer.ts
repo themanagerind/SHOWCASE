@@ -30,6 +30,7 @@ export type MyShop = {
   rating_count: number;
   approval_status: "PENDING" | "APPROVED" | "REJECTED";
   rejection_reason: string | null;
+  deletion_requested_at?: string | null; // DPDP (audit P6-01)
 };
 
 export type OwnProduct = {

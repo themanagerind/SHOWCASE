@@ -94,7 +94,10 @@ def overview(db: Session) -> dict:
 
     oldest = db.scalar(select(func.min(Retailer.created_at)).where(
         Retailer.approval_status == ShopApproval.PENDING, Retailer.deleted_at.is_(None)))
-    approvals = {"pending": by_approval["PENDING"], "oldest_waiting_since": oldest}
+    approvals = {"pending": by_approval["PENDING"], "oldest_waiting_since": oldest,
+                 # shops that asked to delete their account (DPDP, audit P6-01); a SUPER_ADMIN handles them
+                 "deletion_requests": count(select(func.count()).select_from(Retailer).where(
+                     Retailer.deleted_at.is_(None), Retailer.deletion_requested_at.is_not(None)))}
 
     paid = select(func.coalesce(func.sum(SubscriptionPayment.amount_paise), 0)).where(
         SubscriptionPayment.status == SubscriptionPaymentStatus.PAID)

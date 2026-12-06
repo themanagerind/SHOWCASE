@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, logout, rupees } from "@/lib/api";
 import ShopPhotos from "@/components/ShopPhotos";
+import ShopDeletionRequest from "@/components/ShopDeletionRequest";
 import DeviceSessions from "@/components/DeviceSessions";
 import RetailerNav from "@/components/RetailerNav";
 import RewardCard from "@/components/RewardCard";
@@ -13,7 +14,7 @@ import { fmtDate, useMyShop } from "@/lib/retailer";
 
 export default function RetailerDashboard() {
   const { t, lang } = useI18n();
-  const { shop, failed } = useMyShop();
+  const { shop, failed, reload } = useMyShop();
   const [walletPaise, setWalletPaise] = useState<number | null>(null);
   useEffect(() => { if (shop) api<{ balance_paise: number }>("/retailers/me/wallet").then((w) => setWalletPaise(w.balance_paise)); }, [shop]);
   if (!shop) return <PageLoading failed={failed} />;
@@ -115,6 +116,7 @@ export default function RetailerDashboard() {
 
       {/* The shop account has no profile page: its devices and logout live here. */}
       <DeviceSessions />
+      <ShopDeletionRequest requestedAt={shop.deletion_requested_at ?? null} onChange={reload} />
       <button type="button" className="btn secondary" onClick={async () => { await logout(); location.href = "/"; }}>
         {t("logout")}
       </button>

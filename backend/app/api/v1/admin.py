@@ -53,7 +53,7 @@ def _row(db: Session, r: Retailer, sub: Subscription | None) -> AdminRetailerRow
         id=r.id, slug=r.slug, shop_name=r.shop_name, city=r.city, phone=db.get(User, r.user_id).phone,
         status=sub.status.value if sub else None, plan_code=db.get(Plan, sub.plan_id).code if sub else None,
         billing_cycle=sub.billing_cycle if sub else None, current_period_end=sub.current_period_end if sub else None,
-        grace_ends_at=sub.grace_ends_at if sub else None,
+        grace_ends_at=sub.grace_ends_at if sub else None, deletion_requested_at=r.deletion_requested_at,
     )
 
 
@@ -74,6 +74,7 @@ def list_retailers(
     q: str | None = Query(None, max_length=60),
     status: SubscriptionStatus | None = None,
     no_plan: bool = False,
+    deletion_requested: bool = False,
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0, le=10_000),
     _: AdminUser = Depends(any_admin),
@@ -97,6 +98,8 @@ def list_retailers(
         base = base.where(Subscription.status == status)
     if no_plan:
         base = base.where(Subscription.id.is_(None))
+    if deletion_requested:
+        base = base.where(Retailer.deletion_requested_at.is_not(None))
     total = db.scalar(select(func.count()).select_from(base.subquery()))
     rows = db.execute(base.order_by(Retailer.created_at.desc()).limit(limit).offset(offset)).all()
     return AdminRetailerPage(total=total, items=[_row(db, r, s) for r, s in rows])

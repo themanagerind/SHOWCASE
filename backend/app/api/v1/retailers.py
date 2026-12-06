@@ -82,6 +82,7 @@ def _owner_out(db: Session, retailer: Retailer) -> RetailerOwnerOut:
         share_link=_share_link(retailer, "link"),
         plan_expired=sub is None and db.scalar(select(Subscription.id).where(Subscription.retailer_id == retailer.id)) is not None,
         approval_status=retailer.approval_status.value, rejection_reason=retailer.rejection_reason,
+        deletion_requested_at=retailer.deletion_requested_at,
     )
 
 
@@ -114,6 +115,22 @@ def update_shop(body: RetailerUpdate, retailer: Retailer = Depends(get_current_r
 def resubmit(retailer: Retailer = Depends(get_current_retailer), db: Session = Depends(get_db)):
     """A rejected shop, after fixing its details, asks the platform owner for approval again."""
     return _owner_out(db, retailer_service.resubmit(db, retailer))
+
+
+@router.post("/me/deletion-request", response_model=RetailerOwnerOut)
+def request_deletion(retailer: Retailer = Depends(get_current_retailer), db: Session = Depends(get_db)):
+    """DPDP (audit P6-01): a shop cannot delete itself (owner decision 2026-12-06); it asks, a SUPER_ADMIN acts."""
+    if retailer.deletion_requested_at is None:
+        retailer.deletion_requested_at = clock.now()
+        db.commit()
+    return _owner_out(db, retailer)
+
+
+@router.delete("/me/deletion-request", response_model=RetailerOwnerOut)
+def cancel_deletion_request(retailer: Retailer = Depends(get_current_retailer), db: Session = Depends(get_db)):
+    retailer.deletion_requested_at = None
+    db.commit()
+    return _owner_out(db, retailer)
 
 
 @router.get("/me/share", response_model=ShareOut)

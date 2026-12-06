@@ -451,3 +451,10 @@
 - After 120 days a daily job removes name, number, address, links, marketplace items and review texts, and sets the points to 0 with a ledger entry; bookings and wallet entries stay as "Deleted user".
 - Migration 0020 (new booking status, ledger type, retailer request column); new strings in 8 languages; SPEC §4.14 + §4.4.
 - 4 new pytest (export only own data + limit; delete/hide/restore at 119 days; purge at 120 days + 1 s with ledger sum 0; late login); checked in Chromium on QA.
+
+## Audit fix P6-01 (part 2) — shop deletion request, privacy page, grievance officer
+- Shop dashboard: "Delete shop account" sends a request (can be cancelled); the shop stays online until the SHOWCASE team acts.
+- Admin: Overview shows how many shops asked; Retailers has an "Asked to delete" filter; the shop page shows a warning banner.
+- New public `/privacy` page in simple words (marked: final legal text by the lawyer), linked from profile and login/signup.
+- Admin Settings → Grievance Officer (name, email, phone); `/privacy` shows "to be announced" until it is filled. Strings in 8 languages.
+- 2 new pytest (request/cancel + admin views + customers blocked; grievance placeholder, validation, SUPER_ADMIN only); SPEC §4.14.

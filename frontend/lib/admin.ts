@@ -8,6 +8,7 @@ import type { MySubscription } from "./subscription";
 export type AdminRow = {
   id: string; slug: string; shop_name: string; city: string; phone: string; status: string | null;
   plan_code: string | null; billing_cycle: string | null; current_period_end: string | null; grace_ends_at: string | null;
+  deletion_requested_at?: string | null; // the shop asked to delete its account (DPDP, audit P6-01)
 };
 export type Offer = {
   id: string; offer_type: "PERCENT" | "FIXED_DISCOUNT" | "CUSTOM_PRICE"; value: number; plan_code: string | null;

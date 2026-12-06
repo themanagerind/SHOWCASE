@@ -11,6 +11,7 @@ type Settings = {
   grace_days_default: { days: number };
   gst: { rate_bps: number; inclusive: boolean };
   brand: { logo: string };
+  grievance: { name: string; email: string; phone: string };
 };
 
 /** Logos in public/logos/ (keep in sync with settings_service.LOGOS). */
@@ -85,6 +86,17 @@ export default function AdminSettings() {
               onChange={(e) => setS({ ...s, gst: { ...s.gst, inclusive: e.target.checked } })} /> Prices include GST</label>
           </div>
           <button className="btn" onClick={() => save("gst")}>Save GST</button>
+        </div>
+        <div className="card stack">
+          <h2>Grievance Officer (privacy page)</h2>
+          <div className="note">DPDP Act 2023: the person customers contact about their data. Shown on /privacy.
+            Fill this before launch (owner / lawyer).</div>
+          {(["name", "email", "phone"] as const).map((f) => (
+            <label key={f} className="mini">{f === "name" ? "Name" : f === "email" ? "Email" : "Phone"}
+              <input type={f === "email" ? "email" : f === "phone" ? "tel" : "text"} value={s.grievance[f]}
+                onChange={(e) => setS({ ...s, grievance: { ...s.grievance, [f]: e.target.value } })} /></label>
+          ))}
+          <button className="btn" onClick={() => save("grievance")}>Save grievance officer</button>
         </div>
       </fieldset>
     </main>

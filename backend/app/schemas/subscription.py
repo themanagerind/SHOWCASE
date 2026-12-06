@@ -81,6 +81,7 @@ class AdminRetailerRow(BaseModel):
     billing_cycle: BillingPeriod | None
     current_period_end: datetime | None
     grace_ends_at: datetime | None
+    deletion_requested_at: datetime | None = None  # the shop asked to delete its account (DPDP, audit P6-01)
 
 
 class AdminRetailerPage(BaseModel):

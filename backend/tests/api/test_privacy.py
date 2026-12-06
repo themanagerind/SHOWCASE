@@ -149,3 +149,47 @@ def test_login_after_120_days_before_the_job_also_starts_fresh(client, login, db
     fresh = auth(login(PHONE)["access_token"])
     assert client.get("/api/v1/customers/me", headers=fresh).json()["name"] is None
     assert client.get("/api/v1/wallet/me", headers=fresh).json()["balance_paise"] == 0
+
+
+# ---- part 2: shops ask, a SUPER_ADMIN acts; grievance contact for the privacy page ---------------------------
+
+def test_shop_asks_for_deletion_and_admin_sees_it(client, login, db):
+    from tests.api.test_subscription_api import make_admin_token
+
+    shop_t, shop = create_shop(client, login, db=db, plan="PRO")
+    st = auth(shop_t)
+    assert client.get("/api/v1/retailers/me", headers=st).json()["deletion_requested_at"] is None
+    first = client.post("/api/v1/retailers/me/deletion-request", headers=st).json()["deletion_requested_at"]
+    assert first is not None
+    assert client.post("/api/v1/retailers/me/deletion-request", headers=st).json()["deletion_requested_at"] == first
+    assert client.get(SHOP).status_code == 200  # only a request: the shop stays online until an admin acts
+
+    sa = auth(make_admin_token(db, login, "9000000002", "SUPER_ADMIN"))
+    assert client.get("/api/v1/admin/overview", headers=sa).json()["approvals"]["deletion_requests"] == 1
+    rows = client.get("/api/v1/admin/retailers?deletion_requested=true", headers=sa).json()
+    assert rows["total"] == 1 and rows["items"][0]["deletion_requested_at"] == first
+    assert client.get(f"/api/v1/admin/retailers/{shop['id']}", headers=sa).json()["retailer"]["deletion_requested_at"]
+
+    assert client.delete("/api/v1/retailers/me/deletion-request", headers=st).json()["deletion_requested_at"] is None
+    assert client.get("/api/v1/admin/retailers?deletion_requested=true", headers=sa).json()["total"] == 0
+    assert client.get("/api/v1/admin/overview", headers=sa).json()["approvals"]["deletion_requests"] == 0
+    customer = auth(login("9123456783")["access_token"])
+    assert client.post("/api/v1/retailers/me/deletion-request", headers=customer).status_code in (403, 404)
+
+
+def test_grievance_contact_is_a_placeholder_until_the_owner_fills_it(client, login, db):
+    from tests.api.test_subscription_api import make_admin_token
+
+    assert client.get("/api/v1/legal").json() == {"grievance_name": "", "grievance_email": "", "grievance_phone": "",
+                                                  "grievance_set": False}
+    sa = auth(make_admin_token(db, login, "9000000002", "SUPER_ADMIN"))
+    support = auth(make_admin_token(db, login, "9000000003", "SUPPORT"))
+    good = {"name": " Grievance Officer ", "email": "privacy@example.com", "phone": "+91 98765 43210"}
+    assert client.put("/api/v1/admin/settings/grievance", json=good, headers=support).status_code == 403
+    for bad in ({**good, "email": "not-an-email"}, {**good, "phone": "call me"}, {**good, "name": "x" * 81},
+                {"name": "A"}):
+        assert client.put("/api/v1/admin/settings/grievance", json=bad, headers=sa).status_code in (400, 422), bad
+    assert client.put("/api/v1/admin/settings/grievance", json=good, headers=sa).status_code == 200
+    legal = client.get("/api/v1/legal").json()
+    assert legal["grievance_set"] and legal["grievance_name"] == "Grievance Officer"
+    assert legal["grievance_email"] == "privacy@example.com"

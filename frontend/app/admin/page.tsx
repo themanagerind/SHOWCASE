@@ -8,7 +8,7 @@ import { dt, useAdminGate } from "@/lib/admin";
 
 type Overview = {
   generated_at: string;
-  approvals: { pending: number; oldest_waiting_since: string | null };
+  approvals: { pending: number; oldest_waiting_since: string | null; deletion_requests: number };
   users: { total: number; today: number; last_7_days: number; last_30_days: number; from_the_manager: number };
   shops: {
     total: number; approved: number; pending: number; rejected: number; on_trial: number; expired: number;
@@ -50,6 +50,11 @@ export default function AdminOverview() {
           </div>
         ) : <div className="banner ok">No shop is waiting.</div>}
         <Link className="btn" href="/admin/approvals">Open Go live list</Link>
+        {a.deletion_requests > 0 && (
+          <Link className="banner warn" href="/admin/retailers?deletion_requested=true">
+            <b>{a.deletion_requests}</b> shop{a.deletion_requests === 1 ? "" : "s"} asked to delete the account
+          </Link>
+        )}
       </section>
 
       <section className="card stack">

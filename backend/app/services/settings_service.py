@@ -1,4 +1,5 @@
 """Admin-editable platform settings (SPEC 5), stored as JSON rows in platform_settings."""
+import re
 from typing import Any
 
 from sqlalchemy import select
@@ -15,6 +16,9 @@ DEFAULTS: dict[str, dict] = {
     # Which SHOWCASE logo the dashboards show as a watermark (owner request 2026-12-06); files in
     # frontend/public/logos/<name>.png.
     "brand": {"logo": "gadgets"},
+    # DPDP Act 2023 (audit P6-01): the person customers write to about their data. Placeholder until the owner /
+    # lawyer fills it in admin Settings — no production launch before that (owner decision 2026-12-06).
+    "grievance": {"name": "", "email": "", "phone": ""},
 }
 
 LOGOS = ("gadgets", "fashion")
@@ -43,6 +47,13 @@ def validate(key: str, value: dict) -> dict:
         need(isinstance(value.get("inclusive"), bool), "gst.inclusive must be true/false")
     elif key == "brand":
         need(value.get("logo") in LOGOS, f"logo must be one of {', '.join(LOGOS)}")
+    elif key == "grievance":
+        for f, n in (("name", 80), ("email", 120), ("phone", 20)):
+            need(isinstance(value.get(f), str) and len(value[f].strip()) <= n, f"grievance.{f}: text up to {n}")
+        email, phone = value["email"].strip(), value["phone"].strip()
+        need(not email or re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email) is not None, "grievance.email is not valid")
+        need(not phone or re.fullmatch(r"\+?[0-9 -]{8,20}", phone) is not None, "grievance.phone is not valid")
+        value = {f: value[f].strip() for f in ("name", "email", "phone")}
     elif key == "shipping_markup":
         need(value.get("type") in ("FIXED", "PERCENT") and isinstance(value.get("value_paise"), int), "invalid markup")
     return {k: value[k] for k in DEFAULTS[key]}

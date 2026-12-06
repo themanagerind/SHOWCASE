@@ -110,6 +110,8 @@ export default function LoginForm({ signup = false }: { signup?: boolean }) {
         <Link className="note" href={`${signup ? "/login" : "/signup"}${asked ? `?next=${encodeURIComponent(asked)}` : ""}`}>
           {signup ? t("su_haveAccount") : t("su_noAccount")} →
         </Link>
+        {/* DPDP notice at the moment the number is collected (audit P6-01) */}
+        <Link className="note" href="/privacy">{t("pv_privacy")}</Link>
       </div>
     </main>
   );

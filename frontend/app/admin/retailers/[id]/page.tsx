@@ -46,6 +46,12 @@ export default function AdminRetailer() {
       <AdminNav />
       <div className="card stack">
         <h1>{d.retailer.shop_name}</h1>
+        {d.retailer.deletion_requested_at && (
+          <div className="banner warn">
+            <b>Shop asked to delete its account</b> on {dt(d.retailer.deletion_requested_at)}. Contact the owner, then a
+            SUPER_ADMIN removes the shop (DPDP).
+          </div>
+        )}
         <div className="muted">{d.retailer.phone} · <span className="cap">{d.retailer.city}</span> · <a href={`/${d.retailer.slug}`}>/{d.retailer.slug}</a></div>
         <div className="note">{d.stats.category} · {d.stats.address} · signed up {dt(d.stats.created_at)} · status: <b>{d.stats.approval_status === "APPROVED" ? "LIVE" : d.stats.approval_status === "PENDING" ? "WAITING FOR GO LIVE" : d.stats.approval_status}</b>
           {d.stats.rejection_reason && <> (reason: {d.stats.rejection_reason})</>}</div>
