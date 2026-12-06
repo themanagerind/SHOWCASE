@@ -217,6 +217,6 @@
 ## Brand — SHOWCASE in capitals, dashboard logo watermark (owner request 2026-12-06)
 - The app name is now "SHOWCASE" in capitals everywhere: header, all messages in 8 languages (replacing the local-script spelling), page titles, the installed-app name and the offline page.
 - New faint logo watermark on every retailer and admin page (fixed in the middle, never catches taps, hidden when printing).
-- The logo file `frontend/public/logo.png` is still to be added by the owner; until then the watermark shows nothing (no broken image).
+- The owner's logo is `frontend/public/logo.png` (white background made transparent, 600 px wide); if the file is missing the watermark shows nothing (no broken image).
 - Service-worker cache bumped to v4 so the offline page picks up the new name.
 - No logic change; 374 backend tests pass, typecheck, lint and build clean.
