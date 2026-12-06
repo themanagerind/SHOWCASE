@@ -119,3 +119,23 @@ def test_token_without_session_id_is_rejected(client, sms):
     s = get_settings()
     forged_old_style = jwt.encode(payload, s.jwt_secret, algorithm=s.jwt_algorithm)
     assert me(client, forged_old_style).status_code == 401
+
+
+def test_expired_login_rows_are_purged_a_day_after_expiry(client, sms, db, frozen):
+    """Audit P6-04: old login rows (device, times) do not pile up forever; live and recently expired ones stay."""
+    from sqlalchemy import func, select
+
+    from app.models import RefreshToken
+    from app.services import auth_service
+
+    device_login(client, sms, ANDROID, "9876543210")
+    frozen.tick(timedelta(days=15))
+    b = device_login(client, sms, IPHONE, "9123456789")
+    count = lambda: db.scalar(select(func.count()).select_from(RefreshToken))  # noqa: E731
+    assert count() == 2
+    frozen.tick(timedelta(days=15, hours=23))  # the first token expired 23h ago: kept a little longer
+    assert auth_service.purge_expired_refresh_tokens(db) == 0
+    frozen.tick(timedelta(hours=1, seconds=1))
+    assert auth_service.purge_expired_refresh_tokens(db) == 1
+    assert count() == 1
+    assert client.post("/api/v1/auth/refresh", json={"refresh_token": b["refresh_token"]}).status_code == 200

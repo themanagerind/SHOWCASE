@@ -4,7 +4,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
 from app.core import clock
@@ -183,5 +183,17 @@ def logout_everywhere(db: Session, user: User, keep_session_id: uuid.UUID | None
     if keep_session_id is not None:
         q = q.where(RefreshToken.family_id != keep_session_id)
     n = db.execute(q.values(revoked_at=clock.now())).rowcount
+    db.commit()
+    return n
+
+
+EXPIRED_TOKEN_KEEP = timedelta(days=1)
+
+
+def purge_expired_refresh_tokens(db: Session) -> int:
+    """Daily job (audit P6-04, DPDP storage limitation): login rows (device name, times) are deleted a day after the
+    refresh token expired. An expired token is refused by its own signature check, so reuse detection loses nothing;
+    revoked but unexpired rows are kept because reuse detection needs them."""
+    n = db.execute(delete(RefreshToken).where(RefreshToken.expires_at < clock.now() - EXPIRED_TOKEN_KEEP)).rowcount
     db.commit()
     return n

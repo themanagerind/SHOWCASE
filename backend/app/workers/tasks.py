@@ -1,6 +1,6 @@
 from app.db.session import SessionLocal
 from app.services import (
-    analytics_service, booking_service, lead_service, market_service, subscription_service, wallet_service,
+    analytics_service, auth_service, booking_service, lead_service, market_service, subscription_service, wallet_service,
 )
 from app.services.the_manager import get_the_manager_client
 from app.workers.celery_app import celery_app
@@ -47,3 +47,9 @@ def delete_orphan_market_photos() -> dict:
 def purge_closed_market_listings() -> dict:
     with SessionLocal() as db:
         return market_service.purge_closed(db)
+
+
+@celery_app.task(name="auth.purge_expired_refresh_tokens")
+def purge_expired_refresh_tokens() -> dict:
+    with SessionLocal() as db:
+        return {"deleted": auth_service.purge_expired_refresh_tokens(db)}

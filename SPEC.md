@@ -352,6 +352,7 @@ app/
 - Security: OTP rate limiting, input validation, signed media URLs, no secrets in code, audit logs for money-related state changes.
   - QA pass (2026-12-05): the API answers only to its own host names (`ALLOWED_HOSTS`, required on staging/prod). A retailer's payment link must be `https://` to a public host name (no IP address, localhost or intranet name). Admin lists that can grow (flagged reviews, reward-offer participants) come one page at a time (at most 200). JSON answers over 1 KB are gzip-compressed, except login/refresh answers.
   - Audit 2026-12-06: the API sends no `server` header (uvicorn `--no-server-header`); the web app sends no `x-powered-by`.
+  - Audit 2026-12-06 (DPDP): login rows (`refresh_tokens`: device name, times) are deleted by a daily job (03:50 UTC) one day after the refresh token expired; revoked but unexpired rows stay for reuse detection.
   - Audit 2026-12-06 (DPDP): API access logs keep the path and the names of query parameters but never their values (no GPS, phone numbers or search words in logs).
   - Admin screens: SUPPORT sees every admin page, but the SUPER_ADMIN-only controls (prices, plans, offers, settings) are shown view-only.
 - Money in paise (integers), all timestamps in UTC, display in IST.

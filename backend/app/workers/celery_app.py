@@ -20,5 +20,7 @@ celery_app.conf.beat_schedule = {
     # SPEC 4.13 (owner decision 2026-12-06): items past 30 days are deleted with their photo; no renewal.
     "market-purge-closed": {"task": "market.purge_closed", "schedule": crontab(hour=3, minute=45)},
     "analytics-purge": {"task": "analytics.purge_old_events", "schedule": crontab(hour=3, minute=20)},
+    # Audit P6-04 (DPDP): login rows are deleted a day after their refresh token expired.
+    "auth-purge-refresh-tokens": {"task": "auth.purge_expired_refresh_tokens", "schedule": crontab(hour=3, minute=50)},
     "leads-refresh": {"task": "leads.refresh_all", "schedule": crontab(hour=4, minute=10)},
 }

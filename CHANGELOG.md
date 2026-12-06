@@ -367,3 +367,10 @@
 - API and Redis have healthchecks; the API waits for healthy Postgres and Redis.
 - Monitoring and alerts come in a later fix (B list).
 - 3 new pytest (ready ok, Redis down → 503 without leaking details, compose policy); SPEC §8 updated.
+
+## Audit fix P6-04 — old login records are deleted
+- Each login keeps a row (device name, times) in the database. These rows used to stay forever.
+- A new daily job (03:50 UTC) deletes a login row one day after its token expired (DPDP: keep data only as long as needed).
+- Revoked tokens that have not expired yet are kept, so stolen-token reuse is still caught.
+- 1 new pytest (kept at 23h, deleted after 24h, live device keeps working).
+- SPEC §8 updated.
