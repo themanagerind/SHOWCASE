@@ -68,6 +68,10 @@ def create(db: Session, user: User, data: dict) -> Retailer:
     from app.services import subscription_service
 
     subscription_service.start_trial_if_enabled(db, retailer)
+    # SPEC 4.13 (owner decision 2026-12-06): a shop owner sells in the shop, not in the Community Marketplace.
+    from app.services import market_service
+
+    market_service.forget_seller(db, user.id)
     db.commit()
     db.refresh(user)
     return retailer

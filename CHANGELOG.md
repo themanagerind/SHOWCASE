@@ -199,3 +199,10 @@
 - New retailer "Leads" tab: name, phone, reason (top product, favourite, taps, visit days), WhatsApp/Call buttons, status New / Contacted / Bought / Hidden that refreshes never overwrite; BASIC sees an upgrade note.
 - Refreshed when the retailer opens Leads and by a nightly 04:10 UTC job; `leads` gains `details` JSONB, `last_activity_at` and a (retailer, status) index.
 - 7 new tests (365 total); 24 new strings in 8 languages; browser-checked at 360 px (PRO list, status changes, Hindi, BASIC lock, consent withdrawal).
+
+## Step 9b++ — Marketplace: users only, one photo, items leave with their photo (owner decisions 2026-12-06)
+- Only users without a Showcase shop can sell (`shop_owner_cannot_sell`); opening a shop deletes the user's unsold items and photos. Shop owners still browse and contact sellers; the app shows "Shop owners sell in their shop".
+- One photo per item (required); still at most 5 active items. No renewal: after 30 days a nightly job (03:45 UTC) deletes the item with its photo, and the seller lists it again.
+- Removing deletes the item and photo; marking sold deletes the photo and keeps a bare record for "items sold". Closed items are visible to nobody; "My listings" shows only active ones. SPEC §4.13 also states: no wallet points in the marketplace.
+- Migration `0016` cleans existing data: shop owners' unsold items, extra photos (the cover stays), removed/expired items, and sold items' photos (checked on real data before/after).
+- 6 new tests and 4 rewritten (371 total); 3 new and 4 changed strings in 8 languages; browser-checked at 360 px (one-photo form, sold flow, shop owner view in English/Hindi).

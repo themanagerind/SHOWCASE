@@ -41,3 +41,9 @@ def refresh_leads() -> dict:
 def delete_orphan_market_photos() -> dict:
     with SessionLocal() as db:
         return {"deleted": market_service.delete_orphan_photos(db)}
+
+
+@celery_app.task(name="market.purge_closed")
+def purge_closed_market_listings() -> dict:
+    with SessionLocal() as db:
+        return market_service.purge_closed(db)

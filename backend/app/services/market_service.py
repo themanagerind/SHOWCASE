@@ -2,6 +2,10 @@
 
 Privacy rules enforced here: a listing's exact point is stored rounded (~100 m) and never returned; the API
 returns only a rounded distance. Public profiles never include phone, address, flat, floor or email.
+
+Owner decisions 2026-12-06: only users without a Showcase shop may sell (a shop owner sells in their shop); one
+photo per item; an item leaves with its photo. Removed or expired (30 days, no renewal) items are deleted with
+their photo; a sold item's photo is deleted and only a bare record stays for the profile's "items sold" count.
 """
 import io
 import uuid
@@ -16,13 +20,13 @@ from sqlalchemy.orm import Session
 
 from app.core import clock, rate_limit
 from app.core.errors import Conflict, DomainError, NotFound
-from app.models import Customer, MarketListing, MarketPhoto, User
+from app.models import Customer, MarketListing, MarketPhoto, Retailer, User
 from app.models.enums import MarketCondition, MarketListingStatus, MarketPhotoPurpose
 from app.services import retailer_service
 
 MAX_ACTIVE_LISTINGS = 5
 LISTING_DAYS = 30
-MAX_PHOTOS = 5
+MAX_PHOTOS = 1  # owner decision 2026-12-06: one photo per item
 RADII_KM = (2, 5, 10, 20, 30)
 DEFAULT_RADIUS_KM = 10
 MAX_RADIUS_KM = 30  # owner decision: a listing is never shown farther away than this
@@ -81,8 +85,8 @@ def servable_photo(db: Session, photo_id: uuid.UUID) -> bytes:
     if photo is None:
         raise NotFound("Photo not found")
     if photo.listing_id is not None:
-        status = db.scalar(select(MarketListing.status).where(MarketListing.id == photo.listing_id))
-        if status == MarketListingStatus.REMOVED:
+        listing = db.get(MarketListing, photo.listing_id)
+        if listing is None or not is_live(listing):  # a closed item's photo is never served
             raise NotFound("Photo not found")
     elif not db.scalar(select(Customer.id).where(Customer.avatar_photo_id == photo.id)):
         raise NotFound("Photo not found")
@@ -146,7 +150,7 @@ def rounded_point(lat: float, lng: float) -> WKTElement:
 
 def _attach_photos(db: Session, user: User, listing: MarketListing, photo_ids: list[uuid.UUID]) -> None:
     if not 1 <= len(photo_ids) <= MAX_PHOTOS or len(set(photo_ids)) != len(photo_ids):
-        raise DomainError(f"Add 1 to {MAX_PHOTOS} photos", code="photos_count")
+        raise DomainError("Add one photo", code="photos_count")
     photos = db.scalars(select(MarketPhoto).where(MarketPhoto.id.in_(photo_ids)).with_for_update()).all()
     by_id = {p.id: p for p in photos}
     for pid in photo_ids:
@@ -244,7 +248,22 @@ def _apply_optional(listing: MarketListing, data: dict) -> None:
             setattr(listing, field, data[field])
 
 
+def is_shop_owner(db: Session, user_id: uuid.UUID) -> bool:
+    return db.scalar(select(Retailer.id).where(Retailer.user_id == user_id, Retailer.deleted_at.is_(None))) is not None
+
+
+def _require_not_shop_owner(db: Session, user: User) -> None:
+    if is_shop_owner(db, user.id):
+        raise DomainError("Shop owners sell in their Showcase shop, not in the Community Marketplace",
+                          code="shop_owner_cannot_sell")
+
+
+def _drop_photos(db: Session, listing_ids) -> None:
+    db.execute(delete(MarketPhoto).where(MarketPhoto.listing_id.in_(listing_ids)))
+
+
 def create_listing(db: Session, user: User, data: dict) -> MarketListing:
+    _require_not_shop_owner(db, user)
     if not (user.name or "").strip():
         raise DomainError("Add your name in your profile before listing", code="name_required")
     customer = _customer(db, user, lock=True)  # serialises the 5-listing check per account
@@ -284,8 +303,8 @@ def _own_listing(db: Session, user: User, listing_id: uuid.UUID, lock: bool = Tr
 
 def update_listing(db: Session, user: User, listing_id: uuid.UUID, data: dict) -> MarketListing:
     _, listing = _own_listing(db, user, listing_id)
-    if listing.status == MarketListingStatus.REMOVED:
-        raise DomainError("This listing was removed", code="listing_closed")
+    if not is_live(listing):
+        raise DomainError("This listing is closed", code="listing_closed")
     if "title" in data:
         title = _clean_text(data["title"], 80)
         if not title or len(title) < 3:
@@ -313,50 +332,58 @@ def update_listing(db: Session, user: User, listing_id: uuid.UUID, data: dict) -
     return listing
 
 
-def renew_listing(db: Session, user: User, listing_id: uuid.UUID) -> MarketListing:
-    customer, listing = _own_listing(db, user, listing_id)
-    if listing.status != MarketListingStatus.ACTIVE:
-        raise DomainError("Only an active or expired listing can be renewed", code="listing_closed")
-    if not is_live(listing) and _count_live(db, customer.id) >= MAX_ACTIVE_LISTINGS:
-        raise Conflict(f"You can have at most {MAX_ACTIVE_LISTINGS} active listings", code="listing_limit")
-    listing.expires_at = clock.now() + timedelta(days=LISTING_DAYS)
-    db.commit()
-    return listing
-
-
-def mark_sold(db: Session, user: User, listing_id: uuid.UUID) -> MarketListing:
+def mark_sold(db: Session, user: User, listing_id: uuid.UUID) -> None:
+    """The item leaves the marketplace and its photo is deleted; a bare record stays for the "items sold" count."""
     _, listing = _own_listing(db, user, listing_id)
-    if listing.status != MarketListingStatus.ACTIVE:
-        raise DomainError("This listing is already closed", code="listing_closed")
+    if not is_live(listing):
+        raise DomainError("This listing is closed", code="listing_closed")
     listing.status, listing.sold_at = MarketListingStatus.SOLD, clock.now()
+    _drop_photos(db, [listing.id])
     db.commit()
-    return listing
 
 
-def remove_listing(db: Session, user: User, listing_id: uuid.UUID) -> MarketListing:
+def remove_listing(db: Session, user: User, listing_id: uuid.UUID) -> None:
+    """Deleted with its photo (a sold item's record stays for the count)."""
     _, listing = _own_listing(db, user, listing_id)
-    if listing.status != MarketListingStatus.REMOVED:
-        listing.status, listing.removed_at = MarketListingStatus.REMOVED, clock.now()
+    if listing.status != MarketListingStatus.SOLD:
+        db.delete(listing)  # the photo goes with it (ON DELETE CASCADE)
         db.commit()
-    return listing
+
+
+def purge_closed(db: Session, now: datetime | None = None) -> dict:
+    """Nightly: items past their 30 days are deleted with their photo (the seller lists again, with a photo).
+    Also clears any photo still left on a sold item. Until the job runs, an expired item is shown to nobody."""
+    now = now or clock.now()
+    expired = db.execute(delete(MarketListing).where(
+        MarketListing.status != MarketListingStatus.SOLD, MarketListing.expires_at <= now)).rowcount
+    _drop_photos(db, select(MarketListing.id).where(MarketListing.status == MarketListingStatus.SOLD))
+    db.commit()
+    return {"expired_deleted": expired}
+
+
+def forget_seller(db: Session, user_id: uuid.UUID) -> None:
+    """The user opened a Showcase shop: their unsold items leave the marketplace with their photos (caller commits)."""
+    customer_ids = select(Customer.id).where(Customer.user_id == user_id)
+    sold = select(MarketListing.id).where(MarketListing.seller_customer_id.in_(customer_ids),
+                                          MarketListing.status == MarketListingStatus.SOLD)
+    _drop_photos(db, sold)
+    db.execute(delete(MarketListing).where(MarketListing.seller_customer_id.in_(customer_ids),
+                                           MarketListing.status != MarketListingStatus.SOLD))
 
 
 def my_listings(db: Session, user: User) -> list[MarketListing]:
+    """Only live items: sold, removed and expired ones are gone from the seller's list too."""
     customer = _customer(db, user)
     return list(db.scalars(select(MarketListing).where(
-        MarketListing.seller_customer_id == customer.id, MarketListing.status != MarketListingStatus.REMOVED,
+        MarketListing.seller_customer_id == customer.id, _live_filter(clock.now()),
     ).order_by(MarketListing.created_at.desc())))
 
 
 def get_listing(db: Session, viewer: User, listing_id: uuid.UUID) -> MarketListing:
-    """A live listing is visible to every signed-in user; a sold/expired one only to its seller."""
+    """Only live items can be opened, by anyone (the seller included)."""
     listing = db.get(MarketListing, listing_id)
-    if listing is None or listing.status == MarketListingStatus.REMOVED:
+    if listing is None or not is_live(listing):
         raise NotFound("Listing not found")
-    if not is_live(listing):
-        seller_user_id = db.scalar(select(Customer.user_id).where(Customer.id == listing.seller_customer_id))
-        if seller_user_id != viewer.id:
-            raise NotFound("Listing not found")
     return listing
 
 
@@ -530,7 +557,7 @@ def set_avatar(db: Session, user: User, photo_id: uuid.UUID | None) -> Customer:
 
 def market_me(db: Session, user: User) -> dict:
     customer = _customer(db, user)
-    return {"has_name": bool((user.name or "").strip()), "active_count": _count_live(db, customer.id),
+    return {"has_name": bool((user.name or "").strip()), "is_shop_owner": is_shop_owner(db, user.id), "active_count": _count_live(db, customer.id),
             "max_active": MAX_ACTIVE_LISTINGS, "photo_url": photo_url(customer.avatar_photo_id),
             "has_society": bool(customer.society_name), "city": customer.city, "customer_id": str(customer.id)}
 

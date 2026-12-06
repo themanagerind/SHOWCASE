@@ -41,17 +41,14 @@ export default function ListingPage() {
     load(null).then(() => getPosition(6000).then((p) => p && load(p)));
   }, [id, load, router]);
 
-  async function act(path: "renew" | "sold" | "remove") {
-    if (path === "remove" && !confirm(t("mk_removeConfirm"))) return;
+  // Sold or removed: the item leaves the marketplace with its photo (owner decision 2026-12-06).
+  async function act(path: "sold" | "remove") {
+    if (!confirm(t(path === "remove" ? "mk_removeConfirm" : "mk_soldConfirm"))) return;
     setBusy(true);
     setMsg(null);
     try {
-      if (path === "remove") {
-        await api(`/market/listings/${id}/remove`, { method: "POST" });
-        router.replace("/market/mine");
-        return;
-      }
-      setL(await api<Listing>(`/market/listings/${id}/${path}`, { method: "POST" }));
+      await api(`/market/listings/${id}/${path}`, { method: "POST" });
+      router.replace("/market/mine");
     } catch (e) {
       setMsg(t(errorKey(e)));
     } finally {
@@ -144,9 +141,8 @@ export default function ListingPage() {
 
       {l.is_mine ? (
         <div className="card stack">
-          {l.status !== "SOLD" && <Link className="btn secondary" href={`/market/${l.id}/edit`}>{t("mk_edit")}</Link>}
-          {l.status !== "SOLD" && <button className="btn secondary" disabled={busy} onClick={() => act("renew")}>{t("mk_renew")}</button>}
-          {l.status === "ACTIVE" && <button className="btn" disabled={busy} onClick={() => act("sold")}>{t("mk_markSold")}</button>}
+          <Link className="btn secondary" href={`/market/${l.id}/edit`}>{t("mk_edit")}</Link>
+          <button className="btn" disabled={busy} onClick={() => act("sold")}>{t("mk_markSold")}</button>
           <button className="linkbtn" disabled={busy} onClick={() => act("remove")}>{t("mk_remove")}</button>
           {msg && <div className="error" role="alert">{msg}</div>}
         </div>

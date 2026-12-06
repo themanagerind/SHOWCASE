@@ -112,40 +112,42 @@ def test_free_item_and_price_bounds(client, seller):
     assert new_listing(client, h, category="vehicles").status_code == 201
 
 
-def test_five_active_listing_limit_and_renew(client, seller, frozen):
+def test_five_active_listing_limit_no_renewal(client, seller, frozen):
+    """Owner decision 2026-12-06: 5 live items at a time; after 30 days items go and must be listed again."""
     h = seller("9876500006")
     ids = [new_listing(client, h, title=f"Item {i}").json()["id"] for i in range(5)]
     r = new_listing(client, h, title="Sixth")
     assert r.status_code == 409 and r.json()["error"] == "listing_limit"
     # selling one frees a slot
-    assert client.post(f"/api/v1/market/listings/{ids[0]}/sold", headers=h).status_code == 200
+    assert client.post(f"/api/v1/market/listings/{ids[0]}/sold", headers=h).status_code == 204
     assert new_listing(client, h, title="Sixth").status_code == 201
-    # after 30 days all expire; an expired listing does not count, renewing it does
+    # after 30 days all expire: gone from "My listings" too, no renew, the seller lists again
     frozen.tick(timedelta(days=30, seconds=1))
     h = seller("9876500006")  # fresh login: the old tokens expired meanwhile
-    mine = client.get("/api/v1/market/me/listings", headers=h).json()
-    assert {m["status"] for m in mine} == {"EXPIRED", "SOLD"}
+    assert client.get("/api/v1/market/me/listings", headers=h).json() == []
+    assert client.post(f"/api/v1/market/listings/{ids[1]}/renew", headers=h).status_code == 404
     for i in range(5):
         assert new_listing(client, h, title=f"Fresh {i}").status_code == 201
-    r = client.post(f"/api/v1/market/listings/{ids[1]}/renew", headers=h)
-    assert r.status_code == 409
     assert client.get("/api/v1/market/me", headers=h).json()["active_count"] == 5
 
-
-def test_expiry_boundary_is_exactly_30_days(client, seller, frozen):
+def test_expiry_boundary_is_exactly_30_days(client, seller, frozen, db):
     h, buyer = seller("9876500007"), seller("9876500008")
-    lid = new_listing(client, h).json()["id"]
+    pid = upload(client, h)
+    lid = new_listing(client, h, photos=[pid]).json()["id"]
     frozen.tick(timedelta(days=30) - timedelta(seconds=1))
     h, buyer = seller("9876500007"), seller("9876500008")  # fresh logins
     assert [i["id"] for i in search(client, buyer)["items"]] == [lid]
+    assert ms.purge_closed(db) == {"expired_deleted": 0}
     frozen.tick(timedelta(seconds=1))
     assert search(client, buyer)["items"] == []
-    assert client.get(f"/api/v1/market/listings/{lid}", headers=buyer).status_code == 404
-    assert client.get(f"/api/v1/market/listings/{lid}", headers=h).json()["status"] == "EXPIRED"
-    r = client.post(f"/api/v1/market/listings/{lid}/renew", headers=h)
-    assert r.status_code == 200 and r.json()["status"] == "ACTIVE"
-    assert len(search(client, buyer)["items"]) == 1
-
+    for who in (buyer, h):  # nobody, the seller included, can open an expired item
+        assert client.get(f"/api/v1/market/listings/{lid}", headers=who).status_code == 404
+    assert client.get(f"/api/v1/market/media/{pid}.jpg").status_code == 404
+    assert client.patch(f"/api/v1/market/listings/{lid}", json={"price_paise": 1}, headers=h).status_code == 400
+    # the nightly job deletes the item and its photo
+    assert ms.purge_closed(db) == {"expired_deleted": 1}
+    db.expire_all()
+    assert db.get(MarketListing, uuid.UUID(lid)) is None and db.get(MarketPhoto, uuid.UUID(pid)) is None
 
 def test_limit_holds_under_concurrent_creates(engine, client, seller, db):
     """The customer row lock serialises the count; real separate connections, committed data."""
@@ -192,24 +194,32 @@ def test_limit_holds_under_concurrent_creates(engine, client, seller, db):
 def test_only_owner_can_change_listing(client, seller):
     h, other = seller("9876500009"), seller("9876500010")
     lid = new_listing(client, h).json()["id"]
-    for path in ("renew", "sold", "remove"):
+    for path in ("sold", "remove"):
         assert client.post(f"/api/v1/market/listings/{lid}/{path}", headers=other).status_code == 404
     assert client.patch(f"/api/v1/market/listings/{lid}", json={"price_paise": 1}, headers=other).status_code == 404
     r = client.patch(f"/api/v1/market/listings/{lid}", json={"price_paise": 40_000, "title": "Table"}, headers=h)
     assert r.status_code == 200 and r.json()["price_paise"] == 40_000
 
 
-def test_sold_and_removed_hidden_from_others(client, seller):
+def test_sold_and_removed_leave_with_their_photo(client, seller, db):
+    """Owner decision 2026-12-06: an item that goes, goes with its photo; a sold item keeps only a bare record
+    for the profile's "items sold" count."""
     h, buyer = seller("9876500011"), seller("9876500012")
-    sold = new_listing(client, h, title="Sold one").json()["id"]
-    gone = new_listing(client, h, title="Gone one").json()["id"]
-    client.post(f"/api/v1/market/listings/{sold}/sold", headers=h)
-    client.post(f"/api/v1/market/listings/{gone}/remove", headers=h)
+    sold_pic, gone_pic = upload(client, h), upload(client, h)
+    sold = new_listing(client, h, title="Sold one", photos=[sold_pic]).json()["id"]
+    gone = new_listing(client, h, title="Gone one", photos=[gone_pic]).json()["id"]
+    assert client.post(f"/api/v1/market/listings/{sold}/sold", headers=h).status_code == 204
+    assert client.post(f"/api/v1/market/listings/{gone}/remove", headers=h).status_code == 204
+    assert client.post(f"/api/v1/market/listings/{sold}/sold", headers=h).status_code == 400  # already closed
     assert search(client, buyer)["items"] == []
-    assert client.get(f"/api/v1/market/listings/{sold}", headers=buyer).status_code == 404
-    assert client.get(f"/api/v1/market/listings/{sold}", headers=h).json()["status"] == "SOLD"
-    assert client.get(f"/api/v1/market/listings/{gone}", headers=h).status_code == 404
-    assert [m["id"] for m in client.get("/api/v1/market/me/listings", headers=h).json()] == [sold]
+    for lid in (sold, gone):
+        for who in (buyer, h):
+            assert client.get(f"/api/v1/market/listings/{lid}", headers=who).status_code == 404
+    assert client.get("/api/v1/market/me/listings", headers=h).json() == []
+    db.expire_all()
+    assert db.get(MarketPhoto, uuid.UUID(sold_pic)) is None and db.get(MarketPhoto, uuid.UUID(gone_pic)) is None
+    assert db.get(MarketListing, uuid.UUID(gone)) is None
+    assert db.get(MarketListing, uuid.UUID(sold)).status.value == "SOLD"
     prof = client.get(f"/api/v1/market/users/{client.get('/api/v1/market/me', headers=h).json()['customer_id']}",
                       headers=buyer).json()
     assert prof["sold_count"] == 1 and prof["listings"] == []
@@ -311,13 +321,18 @@ def test_photo_ownership_and_media_visibility(client, seller, db):
     assert client.get(f"/api/v1/market/media/{second}.jpg").status_code == 404
 
 
-def test_photo_count_limits(client, seller):
+def test_exactly_one_photo_per_item(client, seller):
+    """Owner decision 2026-12-06: one photo per item, required."""
     h = seller("9876500026")
-    six = [upload(client, h) for _ in range(6)]
-    assert new_listing(client, h, photos=six).status_code == 422
-    r = new_listing(client, h, photos=[six[0], six[0]])
-    assert r.status_code == 400 and r.json()["error"] == "photos_count"
-
+    two = [upload(client, h) for _ in range(2)]
+    assert new_listing(client, h, photos=two).status_code == 422
+    r = client.post("/api/v1/market/listings", headers=h, json={
+        "title": "No photo", "price_paise": 100, "condition": "GOOD", "lat": A[0], "lng": A[1], "photo_ids": []})
+    assert r.status_code == 422
+    lid = new_listing(client, h, photos=[two[0]]).json()["id"]
+    assert client.patch(f"/api/v1/market/listings/{lid}", json={"photo_ids": two}, headers=h).status_code == 422
+    r = client.get(f"/api/v1/market/listings/{lid}", headers=h).json()
+    assert len(r["photo_urls"]) == 1
 
 def test_avatar_and_public_profile(client, seller):
     h, viewer = seller("9876500027", name="Meena Shah"), seller("9876500028")

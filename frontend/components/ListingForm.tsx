@@ -142,6 +142,16 @@ export default function ListingForm({ listingId }: { listingId?: string }) {
   }
 
   if (!ready) return <PageLoading failed={failed} />;
+  if (me?.is_shop_owner) {
+    return (
+      <main className="card stack">
+        <h1>{t("mk_sell")}</h1>
+        <p>{t("mk_shopOwner")}</p>
+        <Link className="btn" href="/retailer">{t("mk_goToShop")}</Link>
+        <Link className="btn secondary" href="/market">{t("mk_open")}</Link>
+      </main>
+    );
+  }
   if (me && !me.has_name) {
     return (
       <main className="card stack">
@@ -199,7 +209,7 @@ export default function ListingForm({ listingId }: { listingId?: string }) {
                 <button type="button" className="mk-add" disabled={uploading} onClick={() => fileRef.current?.click()}>
                   {uploading ? t("mk_uploading") : `+ ${t("mk_addPhoto")}`}
                 </button>
-                <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden tabIndex={-1}
+                <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" hidden tabIndex={-1}
                   aria-hidden disabled={uploading} onChange={(e) => addPhotos(e.target.files)} />
               </>
             )}

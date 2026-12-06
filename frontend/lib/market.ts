@@ -12,7 +12,7 @@ export type MarketCategory = (typeof MARKET_CATEGORIES)[number];
 export const CONDITIONS = ["LIKE_NEW", "GOOD", "FAIR"] as const;
 export const MARKET_RADII = [2, 5, 10, 20, 30] as const; // 30 km is the maximum (owner decision)
 export const DEFAULT_MARKET_RADIUS = 10;
-export const MAX_PHOTOS = 5;
+export const MAX_PHOTOS = 1; // owner decision 2026-12-06: one photo per item
 export const MAX_ACTIVE = 5;
 
 export type ListingCard = {
@@ -73,6 +73,7 @@ export type MarketSearch = { mode: "radius" | "city" | "none"; city: string | nu
 export type MarketMe = {
   customer_id: string;
   has_name: boolean;
+  is_shop_owner: boolean; // shop owners sell in their shop, not here
   active_count: number;
   max_active: number;
   photo_url: string | null;

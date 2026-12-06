@@ -218,9 +218,17 @@ Revenue model: SUBSCRIPTION ONLY. No commission. There is NO free plan.
 
 People (not businesses) buy and sell their own used items. Showcase only connects buyer and seller; it never handles payment or delivery.
 
-- **Who can sell**: any OTP-verified user, from their personal account only. A retailer may also sell personal used items from their personal account (owner decision), never from the shop. Every account has at most **5 active listings** at a time (personal use, not a dealer business).
-- **Listing**: title, category, price, condition (like new / good / fair), up to 5 photos, area (locality + city). The exact address is never shown. A listing expires after 30 days; the seller can renew it or mark it "Sold". Free — no fees or paid boosts (owner decision).
-- **Listing details (owner decision 2026-12-05)**: **required** — title, price, 1–5 photos, condition. **Everything else is optional**, including category (not chosen = "Other"):
+- **Rules changed by the owner on 2026-12-06 (these win over anything below that says otherwise):**
+  - **Only ordinary users sell.** A user who has a Showcase shop cannot list here (`shop_owner_cannot_sell`); shop owners sell in their shop. They can still browse and contact sellers on WhatsApp. When a user opens a shop, their unsold items are deleted with their photos at once.
+  - **At most 5 active items at a time** (unchanged).
+  - **One photo per item** (required). An item has exactly one photo.
+  - **An item leaves with its photo.** Removed by the seller → item and photo deleted. Marked sold → photo deleted, and only a bare record stays so the profile can show "items sold". After **30 days** → item and photo deleted by the nightly job (03:45 UTC); there is **no renewal**, the seller lists it again with a photo. Until the job runs, an expired item is shown to nobody.
+  - "My listings" shows only active items.
+  - **No wallet points in the marketplace**: no listing, buying or reservation with points. Wallet points are only for products in Showcase shops (§4.4).
+
+- **Who can sell**: any OTP-verified user without a Showcase shop (owner decision 2026-12-06; earlier a retailer could sell personal items). Every account has at most **5 active listings** at a time (personal use, not a dealer business).
+- **Listing**: title, category, price, condition (like new / good / fair), one photo, area (locality + city). The exact address is never shown. A listing is deleted after 30 days (no renewal); the seller can mark it "Sold" before that. Free — no fees or paid boosts (owner decision).
+- **Listing details (owner decision 2026-12-05)**: **required** — title, price, one photo, condition. **Everything else is optional**, including category (not chosen = "Other"):
   - brand (≤ 40 chars), model (≤ 60), year bought (this year back to 30 years), bill available? (yes/no; a bill is never required), warranty left? (yes/no), fixed price or negotiable;
   - extra fields only for some categories — Mobiles & tablets: storage (8 GB–1 TB), RAM (1–16 GB); Cars & bikes: kilometres driven (0–10,00,000), fuel (petrol/diesel/CNG/electric), owner (1st/2nd/3rd or more); Furniture: material (wood/metal/plastic/other); Fashion: size (≤ 20 chars);
   - a field of another category or a wrong value is refused (never cut or guessed); changing the category clears the old category's extras;
@@ -245,11 +253,11 @@ People (not businesses) buy and sell their own used items. Showcase only connect
   - Entry: a "Community Marketplace" card at the bottom of the user's home (Nearby) screen and of the profile screen. Only a user account sells; the listing never shows a shop's name, logo or plan.
   - **Location**: when adding a product the app asks for location permission; a listing cannot be posted without it. The point is stored rounded to about 100 m and is never shown — buyers see only the area name and an approximate distance ("~2 km", "< 1 km").
   - **Distance**: the buyer chooses the search radius from 2 / 5 / 10 / 20 / 30 km (starts at 10 km). **30 km is the maximum**: a product is never shown to anyone farther than 30 km. Without the buyer's location, listings in the city of their profile are shown.
-  - **Photos**: 1 to 5 per listing, uploaded from the phone. The app shrinks each photo before upload (≤ 1 MB); the server accepts only JPEG/PNG/WebP, re-saves it as JPEG and removes hidden data such as the phone's GPS (EXIF). The same upload sets the optional profile photo. Photos are stored in the database (no separate file server). Photos never attached to a listing or profile are deleted after a day. Uploads are limited to 30 per hour per user.
+  - **Photos**: one per listing, uploaded from the phone. The app shrinks each photo before upload (≤ 1 MB); the server accepts only JPEG/PNG/WebP, re-saves it as JPEG and removes hidden data such as the phone's GPS (EXIF). The same upload sets the optional profile photo. Photos are stored in the database (no separate file server). Photos never attached to a listing or profile are deleted after a day. Uploads are limited to 30 per hour per user.
   - **Categories** (fixed list): Mobiles & tablets, Electronics & appliances, Furniture, Home & kitchen, Books & study, Kids & toys, Sports & fitness, Fashion, Bicycles, Cars & bikes, Other. Price ₹0 is allowed and shown as "Free".
   - The public profile shows the full name as the user saved it, the photo, city, member since, number of items sold/bought and active listings. A user must have a name in their profile before listing.
-  - Search sorts by newest by default (also nearest, price low→high, high→low); own listings are not shown in search (they are in "My listings"). SOLD, EXPIRED and REMOVED listings are visible only to the seller.
-  - Seller actions: edit (title, description, category, price, condition, photos; not location), renew (+30 days from now, counts toward the 5-active limit), mark Sold, remove. Expired listings stay in "My listings" so they can be renewed.
+  - Search sorts by newest by default (also nearest, price low→high, high→low); own listings are not shown in search (they are in "My listings"). Sold, expired and removed items are visible to nobody, the seller included.
+  - Seller actions: edit (title, description, category, price, condition, photo; not location), mark Sold, remove. No renewal: expired items are deleted and listed again (owner decision 2026-12-06).
 
 ## 5. Subscription System (Admin-controlled)
 

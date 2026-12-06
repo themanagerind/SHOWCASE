@@ -117,6 +117,7 @@ class PhotoOut(BaseModel):
 class MarketMeOut(BaseModel):
     customer_id: str
     has_name: bool
+    is_shop_owner: bool  # shop owners cannot sell here (owner decision 2026-12-06)
     active_count: int
     max_active: int
     photo_url: str | None
@@ -251,14 +252,11 @@ def whatsapp(listing_id: uuid.UUID, user: User = Depends(get_current_user), db: 
     return WhatsAppOut(number=ms.whatsapp_number(db, redis, user, listing_id))
 
 
-@router.post("/listings/{listing_id}/renew", response_model=ListingOut)
-def renew(listing_id: uuid.UUID, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    return _detail(db, ms.renew_listing(db, user, listing_id), user)
-
-
-@router.post("/listings/{listing_id}/sold", response_model=ListingOut)
+@router.post("/listings/{listing_id}/sold", status_code=204)
 def sold(listing_id: uuid.UUID, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    return _detail(db, ms.mark_sold(db, user, listing_id), user)
+    """The item leaves the marketplace and its photo is deleted (no renewal: list again after 30 days)."""
+    ms.mark_sold(db, user, listing_id)
+    return Response(status_code=204)
 
 
 @router.post("/listings/{listing_id}/remove", status_code=204)

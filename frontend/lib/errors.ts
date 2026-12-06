@@ -17,6 +17,7 @@ const CODES: Record<string, MessageKey> = {
   not_test_number: "e_notTestNumber",
   name_required: "mk_nameFirst",
   listing_limit: "mk_limit",
+  shop_owner_cannot_sell: "mk_shopOwner",
   photo_invalid: "mk_photoError",
   photos_count: "mk_photosCount",
   city_required: "mk_cityRequired",
