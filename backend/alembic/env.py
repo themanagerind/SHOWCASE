@@ -1,3 +1,4 @@
+import os
 from logging.config import fileConfig
 
 from alembic import context
@@ -21,9 +22,16 @@ def include_object(obj, name, type_, reflected, compare_to):
     return True
 
 
+def _url() -> str:
+    """Migrations run as the owner login (MIGRATION_DATABASE_URL); the app itself uses the limited
+    DATABASE_URL login (audit P6-03). Without MIGRATION_DATABASE_URL (local dev, tests) both are the same."""
+    return (config.get_main_option("sqlalchemy.url") or os.environ.get("MIGRATION_DATABASE_URL")
+            or get_settings().database_url)
+
+
 def run_migrations_offline() -> None:
     context.configure(
-        url=config.get_main_option("sqlalchemy.url") or get_settings().database_url,
+        url=_url(),
         target_metadata=target_metadata,
         literal_binds=True,
         include_object=include_object,
@@ -33,7 +41,7 @@ def run_migrations_offline() -> None:
 
 
 def run_migrations_online() -> None:
-    url = config.get_main_option("sqlalchemy.url") or get_settings().database_url
+    url = _url()
     engine = create_engine(url)
     with engine.connect() as connection:
         context.configure(connection=connection, target_metadata=target_metadata, include_object=include_object)

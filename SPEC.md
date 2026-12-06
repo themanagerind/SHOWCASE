@@ -359,6 +359,7 @@ app/
   - Admin screens: SUPPORT sees every admin page, but the SUPER_ADMIN-only controls (prices, plans, offers, settings) are shown view-only.
 - Money in paise (integers), all timestamps in UTC, display in IST.
 - Dockerized setup (docker-compose: api, postgres+postgis, redis, celery worker/beat), env-based config, OpenAPI docs.
+  - Database logins (audit P6-03): migrations run as the owner (`POSTGRES_USER`, `MIGRATION_DATABASE_URL`); the API, worker and jobs run as `APP_DB_USER` (`backend/scripts/grant_app_role.py`, re-run on every start): no superuser, no CREATE/DROP/ALTER, no role creation, read-only `alembic_version`, and no UPDATE/DELETE/TRUNCATE on `wallet_ledger`, `reward_payouts`, `subscription_audit_log`, `product_swaps`.
   - Dependencies (audit P11-02): Python 3.13 everywhere (Docker image = tests); `backend/requirements.lock` / `requirements-dev.lock` pin exact versions with hashes and every install uses `--require-hashes`.
   - Health (audit P12-02): `GET /health` = process alive; `GET /health/ready` = Postgres and Redis both answer (200, else 503 with only `ok`/`down` per part). Every compose service has `restart: unless-stopped`; the API container's healthcheck uses `/health/ready`, and the API starts only after Postgres and Redis are healthy. Plain Docker marks an unhealthy container but does not restart it; an uptime monitor on `/health/ready` alerts for that.
 

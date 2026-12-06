@@ -423,3 +423,10 @@
 - Frontend: typecheck, lint, production build and `npm audit` for the packages users get.
 - Secret scan: gitleaks over the whole git history (the check that could not run in this sandbox).
 - No secrets needed; SPEC §12 updated. The first run happens on GitHub after this push.
+
+## Audit fix P6-03 — app uses a limited database login
+- The app used to log in to Postgres as the superuser. A bug or SQL injection could then drop tables or read server files.
+- Now only migrations use the owner login. The API and worker use `APP_DB_USER`, which can only read and write rows. It cannot create or drop tables, cannot create logins, cannot change the schema version, and cannot change or delete money/audit history.
+- `scripts/grant_app_role.py` creates or refreshes this login on every `docker compose up`. New `.env` lines: `APP_DB_USER`, `APP_DB_PASSWORD`.
+- Checked on the QA data: health, discovery, login, wallet, shop page, favourites add/remove all work with the limited login.
+- 6 new pytest (rows yes; DDL, TRUNCATE, file read, role creation, ledger change all refused); SPEC §8 updated.
