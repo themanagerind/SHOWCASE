@@ -73,3 +73,17 @@ def test_product_search_api(client, login, db):
         select(Plan.id).where(Plan.code == "BASIC"))
     db.flush()
     assert client.get("/api/v1/discovery/products", params={"q": "mixer", **GPS}).json()["items"] == []
+
+
+def test_shop_search_by_name_or_category(client, login, db):
+    setup_shop(client, login, db, plan="BASIC")  # "Sharma Electronics", category Electronics
+    base = {**GPS, "pincode": "452001"}
+    slugs = lambda q: [i["slug"] for i in client.get(URL, params={**base, "q": q}).json()["items"]]  # noqa: E731
+    assert slugs("sharma") == ["sharma-electronics"]  # part of the shop name
+    assert slugs("  ELECTRON ") == ["sharma-electronics"]  # part of the category, any case
+    assert slugs("gupta") == []
+    db.execute(__import__("sqlalchemy").text("UPDATE retailers SET shop_name = 'शर्मा इलेक्ट्रॉनिक्स'"))
+    db.commit()
+    assert slugs("Sharma Elec") == ["sharma-electronics"]  # English typing finds a Hindi-script name by its slug
+    assert slugs("%") == []  # LIKE wildcards are matched literally
+    assert client.get(URL, params={**base, "q": "x" * 61}).status_code == 422

@@ -21,6 +21,7 @@ def discover(
     pincode: str | None = Query(None, pattern=r"^[1-9][0-9]{5}$"),
     city: str | None = Query(None, min_length=2, max_length=80),
     category: str | None = Query(None, max_length=60),
+    q: str | None = Query(None, max_length=60),
     limit: int = Query(20, ge=1, le=50),
     offset: int = Query(0, ge=0, le=10_000),
     user: User | None = Depends(get_optional_user),
@@ -40,6 +41,7 @@ def discover(
         pincode=pincode,
         city=normalize_city(city) if city else None,
         category=category,
+        q=q,
         limit=limit,
         offset=offset,
     )

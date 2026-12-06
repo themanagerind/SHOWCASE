@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import {
-  api, ApiError, distanceLabel, type Discovery, type DiscoveredShop, type FoundProduct, isLoggedIn, type Profile,
+  api, ApiError, distanceLabel, type Discovery, type DiscoveredShop, type Favourite, type FoundProduct, isLoggedIn, type Profile,
   type ProductSearch, RADIUS_OPTIONS, rupees,
 } from "@/lib/api";
 import MarketEntryCard from "@/components/MarketEntryCard";
@@ -29,7 +29,8 @@ export default function DiscoverPage() {
   const router = useRouter();
   const [coords, setCoords] = useState<Coords | undefined>(undefined); // undefined = still asking
   const [radius, setRadius] = useState<number>(5);
-  const [category, setCategory] = useState("");
+  const [shopQuery, setShopQuery] = useState(""); // shop name or category
+  const [favourites, setFavourites] = useState<Favourite[]>([]);
   const [items, setItems] = useState<DiscoveredShop[] | null>(null);
   const [usedLocation, setUsedLocation] = useState(false);
   const [hasMore, setHasMore] = useState(false);
@@ -42,7 +43,11 @@ export default function DiscoverPage() {
   const [favBusy, setFavBusy] = useState<string | null>(null);
 
   useEffect(() => {
-    if (isLoggedIn()) api<Profile>("/customers/me").then((p) => setRadius(p.search_radius_km)).catch(() => {});
+    if (isLoggedIn()) {
+      api<Profile>("/customers/me").then((p) => setRadius(p.search_radius_km)).catch(() => {});
+      // My favourite shops come first; only shops that are open on Showcase right now (SPEC 4.8).
+      api<Favourite[]>("/customers/me/favourites").then((f) => setFavourites(f.filter((x) => x.available))).catch(() => {});
+    }
     // An unanswered location prompt never resolves: after 4 s show shops by pincode/city, then switch to the
     // position if it arrives later (deep audit B3).
     const fallback = setTimeout(() => setCoords((c) => (c === undefined ? null : c)), 4000);
@@ -53,7 +58,7 @@ export default function DiscoverPage() {
   const load = useCallback(async (offset: number) => {
     const qs = new URLSearchParams({ radius_km: String(radius), limit: String(PAGE), offset: String(offset) });
     if (coords) { qs.set("lat", String(coords.lat)); qs.set("lng", String(coords.lng)); }
-    if (category.trim()) qs.set("category", category.trim());
+    if (shopQuery.trim()) qs.set("q", shopQuery.trim());
     if (!coords && !isLoggedIn()) {
       // Logged out without location: the server can only answer 400 location_required, so don't ask (QA).
       setItems([]);
@@ -72,13 +77,13 @@ export default function DiscoverPage() {
       setItems([]);
       setError(e instanceof ApiError && e.code === "location_required" ? t("needLocation") : t("loadError"));
     }
-  }, [coords, radius, category, t]);
+  }, [coords, radius, shopQuery, t]);
 
   useEffect(() => {
     if (coords === undefined) return;
-    const id = setTimeout(() => load(0), category ? 300 : 0);
+    const id = setTimeout(() => load(0), shopQuery ? 300 : 0);
     return () => clearTimeout(id);
-  }, [coords, radius, category, load]);
+  }, [coords, radius, shopQuery, load]);
 
   useEffect(() => {
     if (tab !== "products" || coords === undefined) return;
@@ -107,6 +112,7 @@ export default function DiscoverPage() {
     try {
       await api(`/customers/me/favourites/${shop.slug}`, { method: shop.is_favourite ? "DELETE" : "POST" });
       setItems((prev) => prev?.map((s) => (s.slug === shop.slug ? { ...s, is_favourite: !s.is_favourite } : s)) ?? null);
+      api<Favourite[]>("/customers/me/favourites").then((f) => setFavourites(f.filter((x) => x.available))).catch(() => {});
     } catch {
       setError(t("genericError"));
     } finally {
@@ -137,7 +143,7 @@ export default function DiscoverPage() {
           </div>
         </div>
         {tab === "shops" ? (
-          <input type="text" aria-label={t("categoryPlaceholder")} placeholder={t("categoryPlaceholder")} value={category} onChange={(e) => setCategory(e.target.value)} />
+          <input type="search" aria-label={t("searchShops")} placeholder={t("searchShops")} value={shopQuery} onChange={(e) => setShopQuery(e.target.value)} />
         ) : (
           <>
             <input type="search" aria-label={t("searchProducts")} placeholder={t("searchProducts")} value={term} onChange={(e) => setTerm(e.target.value)} autoFocus />
@@ -186,6 +192,21 @@ export default function DiscoverPage() {
         )
       ) : (
         <>
+          {!shopQuery.trim() && favourites.length > 0 && (
+            <>
+              <h2 className="section-title">♥ {t("favourites")}</h2>
+              {favourites.map((f) => (
+                <div className="card fav" key={`fav-${f.slug}`}>
+                  {f.photo ? <img className="thumb" src={f.photo} alt="" loading="lazy" /> : <div className="thumb" />}
+                  <div className="info">
+                    <Link href={`/${f.slug}`}>{f.shop_name}</Link>
+                    <div className="muted">{f.category} · <span className="cap">{f.city}</span></div>
+                  </div>
+                </div>
+              ))}
+              <h2 className="section-title">📍 {t("nearbyShops").replace("{n}", String(radius))}</h2>
+            </>
+          )}
           {error && (
             <div className="card error stack">{error}
               <button className="btn secondary" onClick={() => load(0)}>{t("retry")}</button></div>
@@ -195,7 +216,7 @@ export default function DiscoverPage() {
           ) : items.length === 0 && !error ? (
             <div className="card muted">{t("noShopsNearby")}</div>
           ) : (
-            items.map((s) => (
+            items.filter((s) => shopQuery.trim() || !favourites.some((f) => f.slug === s.slug)).map((s) => (
               <div className="card fav" key={s.slug}>
                 {s.photo ? <img className="thumb" src={s.photo} alt="" loading="lazy" /> : <div className="thumb" />}
                 <div className="info">

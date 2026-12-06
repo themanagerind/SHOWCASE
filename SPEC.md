@@ -157,6 +157,8 @@ Revenue model: SUBSCRIPTION ONLY. No commission. There is NO free plan.
 - The customer's pincode and city come from their PROFILE (entered by the customer). GPS (browser location) is used only to measure distance and apply the radius. Radius options: 2, 5, 10, 25, 50 km (default 5), saved in the profile.
 - Without GPS: no radius/distance. PINCODE-scope shops in the customer's pincode and CITY/INDIA-scope shops in the customer's city are shown, ordered by rating then plan priority. Without GPS and without pincode/city, the customer is asked for location or to complete the profile.
 - Logged-out visitors can browse discovery with GPS; they see shops whose scope matches the pincode/city they pass (otherwise INDIA-scope only).
+- **Shops near you page (owner decision 2026-12-06)**: a logged-in customer first sees "My favourite shops" (only shops open on Showcase now), then "Shops within N km" (default 5 km; 2/10/25/50 can be chosen) without repeating the favourites. Guests have no favourites, so they see the nearby list straight away.
+- **Shop search**: one box finds shops by part of the shop name or the category, any case (e.g. "gupta", "kirana", "fashion"); the shop's web address (slug) is also matched, so English typing finds a shop whose name is in Hindi script. Same radius and visibility rules as above. While searching, the favourites section is hidden and only results are shown. The Products tab (4.8a) is unchanged.
 
 ### 4.8a Product Search (owner decision 2026-10-17)
 

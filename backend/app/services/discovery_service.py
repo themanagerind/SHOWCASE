@@ -30,6 +30,7 @@ class DiscoveryQuery:
     pincode: str | None
     city: str | None
     category: str | None = None
+    q: str | None = None  # shop name or category, part of a word is enough ("gupta", "kirana")
     limit: int = 20
     offset: int = 0
 
@@ -73,6 +74,13 @@ def find_shops(db: Session, q: DiscoveryQuery) -> list[DiscoveredShop]:
     )
     if q.category:
         stmt = stmt.where(func.lower(Retailer.category) == q.category.strip().lower())
+    term = " ".join((q.q or "").lower().split())
+    if term:
+        esc = f"%{_like_escape(term)}%"
+        slug_esc = f"%{_like_escape(term.replace(' ', '-'))}%"  # Latin-letter slug finds a Hindi-script name
+        stmt = stmt.where(or_(func.lower(Retailer.shop_name).like(esc, escape="\\"),
+                              func.lower(Retailer.category).like(esc, escape="\\"),
+                              Retailer.slug.like(slug_esc, escape="\\")))
 
     if q.has_location:
         radius_m = q.radius_km * 1000

@@ -318,3 +318,10 @@
 - Login and Sign up buttons are unchanged.
 - Checked in the browser at 360 px and 1366 px.
 - No backend change; tests unchanged (381).
+
+## Shops near you: favourites first, 5 km nearby, shop search (owner request 2026-12-06)
+- Logged-in customers see "My favourite shops" at the top, then "Shops within 5 km" (radius still choosable).
+- Search box now finds shops by name or category (`q` on `/discovery/shops`); slug also matched for Hindi-script names.
+- Favourites hidden while searching; guests see the nearby list directly; Products tab unchanged.
+- New keys `searchShops`, `nearbyShops` in 8 languages (replace `categoryPlaceholder`).
+- 1 new pytest (name, category, case, LIKE wildcards, slug, length limit).
