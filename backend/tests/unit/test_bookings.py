@@ -320,7 +320,7 @@ def test_third_open_booking_of_same_product_refused_until_one_closes(db, frozen)
 
 
 def test_sixth_open_booking_in_one_shop_refused(db, frozen):
-    shop, c = make_shop(db), make_customer(db)
+    shop, c = make_shop(db, plan_code="PREMIUM"), make_customer(db)  # BASIC would hide a 6th product
     fund(db, c, 10000)
     for _ in range(5):
         bs.reserve(db, c, make_product(db, shop, discount=100).id)
