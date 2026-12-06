@@ -395,3 +395,10 @@
 - The web app's own server and other private/Docker addresses are not counted, so shop pages keep working for everyone.
 - If Redis has trouble, requests still go through. Setting: `IP_REQUESTS_PER_MINUTE` (documented in `.env.example`).
 - 2 new pytest (limit, Retry-After, security headers, health exempt, next minute; internal IPs); SPEC §8 updated.
+
+## Audit fix P11-01 — npm tool updates
+- `npm audit fix` updated developer tools only (no `--force`, no major version jumps); the live app's packages had 0 issues before and after.
+- This also fixed a new critical `cross-spawn` issue that affects Windows developer machines.
+- `npm audit` now reports 0 vulnerabilities (it was 8: 1 critical, 7 moderate).
+- Typecheck, lint (same 14 warnings as before, 0 errors) and production build pass.
+- Only `frontend/package-lock.json` changed.
