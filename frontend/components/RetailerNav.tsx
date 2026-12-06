@@ -11,6 +11,7 @@ const TABS = [
   { href: "/retailer/bookings", key: "rb_tab" },
   { href: "/retailer/reviews", key: "rv_tab" },
   { href: "/retailer/analytics", key: "an_tab" },
+  { href: "/retailer/leads", key: "ld_tab" },
   { href: "/retailer/share", key: "r_share" },
   { href: "/retailer/customers", key: "r_customers" },
 ] as const;

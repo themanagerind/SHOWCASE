@@ -192,3 +192,10 @@
 - Server checks every extra against its category (wrong field or value refused, never cut); a category change clears old extras; migration `0014` adds the columns, a JSONB `details` and DB checks.
 - Listing page: "Details" box with only the filled fields, "Negotiable"/"Fixed price" next to the price; search matches brand and model; location unchanged (area + approx. distance).
 - 20 new tests (358 total); 33 new strings in 8 languages; browser-checked at 360 px (form, buyer view, edit).
+
+## Step 11 (stage 1) — Rule-based lead scoring (owner decisions 2026-12-05)
+- Score over the last 30 days: product view ×1, favourite ×3, WhatsApp/call tap ×5, each extra IST visit day ×2; a customer at 10 or more is a lead for that shop. PRO and PREMIUM only (migration `0015` turns `ml_leads` on for PRO).
+- Only signed-in customers with "retailer may contact me" consent; their leads vanish at every shop the moment consent is withdrawn, and a shop's leads go when it loses the plan feature.
+- New retailer "Leads" tab: name, phone, reason (top product, favourite, taps, visit days), WhatsApp/Call buttons, status New / Contacted / Bought / Hidden that refreshes never overwrite; BASIC sees an upgrade note.
+- Refreshed when the retailer opens Leads and by a nightly 04:10 UTC job; `leads` gains `details` JSONB, `last_activity_at` and a (retailer, status) index.
+- 7 new tests (365 total); 24 new strings in 8 languages; browser-checked at 360 px (PRO list, status changes, Hindi, BASIC lock, consent withdrawal).

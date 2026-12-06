@@ -105,7 +105,7 @@ class ShopEvent(Model):
 
 class Lead(Model):
     __tablename__ = "leads"
-    __table_args__ = (UniqueConstraint("retailer_id", "customer_id"),)
+    __table_args__ = (UniqueConstraint("retailer_id", "customer_id"), Index("ix_leads_retailer_status", "retailer_id", "status"))
 
     retailer_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("retailers.id"))
     customer_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("customers.id"))
@@ -113,6 +113,9 @@ class Lead(Model):
     reason: Mapped[str] = mapped_column(Text)
     status: Mapped[LeadStatus] = mapped_column(pg_enum(LeadStatus, "lead_status"), default=LeadStatus.NEW)
     model_version: Mapped[str] = mapped_column(String(30), default="rules-v1")
+    # Step 11 stage 1: the counts behind the score (shown to the retailer as the reason, in their language).
+    details: Mapped[dict] = mapped_column(JSONB, default=dict, server_default="{}")
+    last_activity_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class Notification(Model):

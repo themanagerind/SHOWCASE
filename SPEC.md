@@ -169,9 +169,15 @@ Revenue model: SUBSCRIPTION ONLY. No commission. There is NO free plan.
   - Full dashboard for plans with `analytics` (PRO, PREMIUM): last 7 / 30 / 90 days — daily visitors chart, new vs repeat visitors, top viewed products, WhatsApp / call clicks, booking conversion (started → bought). BASIC sees only "X people viewed your shop in the last 7 days" with an upgrade note.
   - Raw events are kept 13 months, then deleted automatically.
 
-### 4.10 Lead Generation (ML, Premium)
+### 4.10 Lead Generation (PRO and PREMIUM)
 
 - Stage 1 (rule-based scoring): score = product_views*1 + favourite*3 + whatsapp/call click*5 + repeat_visits*2; "hot lead" above a threshold. Show retailer: "Customer X viewed your product Y 3 times".
+- **Stage 1 decisions (owner, 2026-12-05) — built:**
+  - Window: the last 30 days. A lead at score **10 or more**. Repeat visits = different IST days with any activity at the shop, minus the first day. Favourite counts once.
+  - Only signed-in customers with "retailer may contact me" consent are scored and shown; browser-only visitors never become leads.
+  - The retailer sees name, phone and the reason (top product + views, favourite, WhatsApp/call taps, visit days), with WhatsApp and Call buttons. Plans: PRO and PREMIUM (`ml_leads` true); BASIC sees an upgrade note.
+  - Refreshed when the retailer opens Leads and nightly (04:10 UTC job). Retailer status NEW / CONTACTED / CONVERTED / DISMISSED is never overwritten; a NEW lead whose score drops below 10 is removed, a handled lead stays as the retailer's record. DISMISSED leads are hidden from the main list.
+  - A customer's leads are deleted at every shop the moment they withdraw consent; all leads of a shop are deleted when it loses the feature (expired subscription or plan without leads).
 - Stage 2 (ML, once enough data): XGBoost/LogisticRegression predicting booking probability per (customer, retailer). Design `ml/` module with training script, scoring service, and a `leads` table (`retailer_id, customer_id, score, reason, status`).
 - Only generate/share leads for customers who gave consent at signup ("retailer may contact me"). Comply with India's DPDP Act 2023 (consent, data deletion, minimal data).
 
@@ -330,7 +336,7 @@ app/
 8. Ratings, analytics events and dashboard
 9. Community Marketplace for used items between people (§4.13) — 9a listings/search/profile and 9b WhatsApp contact done; 9c safety (reports, admin queue, prohibited items) next (owner decision 2026-12-05)
 10. Courier integration (abstract service + one provider) — **on hold (owner decision 2026-10-18)**; online orders/delivery are not built until the owner restarts this step
-11. Lead scoring (rule-based first, then ML)
+11. Lead scoring (rule-based first, then ML) — stage 1 rules done (owner decisions 2026-12-05); stage 2 ML after enough real data
 12. PWA polish, i18n, push notifications
 
 ## 10. Instructions to the AI Assistant

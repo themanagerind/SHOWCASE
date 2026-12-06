@@ -258,3 +258,13 @@ fieldset.plain:disabled { opacity: .7; }
 .mk-details dt { color: var(--muted); font-size: 14px; }
 .mk-details dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .mk-neg { font-size: 13px; font-weight: 600; color: var(--muted); margin-left: 6px; }
+
+/* Retailer leads (step 11) */
+.ld-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ld-name { font-size: 17px; min-width: 0; overflow-wrap: anywhere; }
+.ld-score { margin-left: auto; font-weight: 700; color: var(--navy); }
+.ld-reasons { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 2px; }
+.ld-card .row .btn.small { margin-top: 0; }
+.status.ld-NEW { background: #fff3d6; color: #7a4b00; }
+.status.ld-CONTACTED { background: #e8eefc; color: var(--navy-2); }
+.status.ld-CONVERTED { background: var(--green-soft); color: var(--green-text); }

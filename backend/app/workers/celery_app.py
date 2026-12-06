@@ -18,4 +18,5 @@ celery_app.conf.beat_schedule = {
     # SPEC 4.13: marketplace photos never attached to a listing/profile within a day are deleted.
     "market-orphan-photos": {"task": "market.delete_orphan_photos", "schedule": crontab(hour=3, minute=40)},
     "analytics-purge": {"task": "analytics.purge_old_events", "schedule": crontab(hour=3, minute=20)},
+    "leads-refresh": {"task": "leads.refresh_all", "schedule": crontab(hour=4, minute=10)},
 }

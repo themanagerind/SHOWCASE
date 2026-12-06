@@ -45,6 +45,10 @@ def update_profile(db: Session, user: User, customer: Customer, data: dict) -> N
             customer.contact_consent = consent
             # consent_at records when consent was last GIVEN; withdrawal clears it (DPDP).
             customer.consent_at = clock.now() if consent else None
+            if not consent:  # leads exist only with consent (SPEC 4.10): gone from every shop at once
+                from app.services import lead_service
+
+                lead_service.forget_customer(db, customer.id)
     db.commit()
 
 
