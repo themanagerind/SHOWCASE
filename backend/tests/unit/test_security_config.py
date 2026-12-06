@@ -134,3 +134,32 @@ def test_compose_restarts_services_and_checks_api_readiness():
     assert all(s.get("restart") == "unless-stopped" for s in services.values())
     assert "/health/ready" in " ".join(services["api"]["healthcheck"]["test"])
     assert services["api"]["depends_on"]["redis"]["condition"] == "service_healthy"
+
+
+def test_one_ip_is_limited_per_minute_but_health_is_not(client, frozen):
+    """Audit P5-01: a general per-IP limit in front of every API endpoint (429 with Retry-After)."""
+    from app.main import IpRateLimitMiddleware, app
+
+    mw = next(m for m in app.user_middleware if m.cls is IpRateLimitMiddleware)
+    old = mw.kwargs["per_minute"]
+    mw.kwargs["per_minute"] = 5
+    app.middleware_stack = None  # rebuild with the small limit
+    try:
+        codes = [client.get("/api/v1/app-info").status_code for _ in range(6)]
+        assert codes == [200] * 5 + [429]
+        r = client.get("/api/v1/app-info")
+        assert r.json()["error"] == "rate_limited" and r.headers["retry-after"] == "60"
+        assert r.headers["x-content-type-options"] == "nosniff"
+        assert client.get("/health").status_code == 200  # monitors are never blocked
+        frozen.tick(60)
+        assert client.get("/api/v1/app-info").status_code == 200  # next minute
+    finally:
+        mw.kwargs["per_minute"] = old
+        app.middleware_stack = None
+
+
+def test_internal_addresses_are_not_rate_limited():
+    from app.main import _internal
+
+    assert _internal("172.18.0.5") and _internal("127.0.0.1") and _internal("10.0.0.2") and _internal("::1")
+    assert not _internal("49.36.10.20") and not _internal("testclient")

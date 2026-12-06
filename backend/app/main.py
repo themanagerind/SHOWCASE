@@ -1,3 +1,6 @@
+import ipaddress
+
+import anyio
 from fastapi import Depends, FastAPI, Request
 from redis import Redis
 from sqlalchemy import text
@@ -9,10 +12,10 @@ from fastapi.responses import JSONResponse
 
 from app.api.v1.router import api_router
 from app.core.config import LOCAL_HOSTS, get_settings
-from app.core.errors import DomainError
+from app.core.errors import DomainError, RateLimited
 from app.core.redis import get_redis
 from app.db.session import get_db
-from app.core import log_privacy
+from app.core import log_privacy, rate_limit
 
 log_privacy.install()  # no GPS / phone numbers / search words in access logs (audit P6-02)
 
@@ -131,6 +134,53 @@ class GZipExceptAuth:
 
 app.add_middleware(GZipExceptAuth)
 app.add_middleware(BodyLimitMiddleware, max_bytes=_s.max_body_bytes)
+class IpRateLimitMiddleware:
+    """Audit P5-01: one IP may make at most `ip_requests_per_minute` API calls per minute (429 above that), so a
+    single machine cannot flood every endpoint. Health checks are exempt. If Redis is down the request goes through
+    (the readiness check reports Redis) rather than taking the whole site down."""
+
+    EXEMPT = ("/health",)
+
+    def __init__(self, app, per_minute: int):
+        self.app, self.per_minute = app, per_minute
+
+    async def __call__(self, scope, receive, send):
+        if (scope["type"] != "http" or self.per_minute <= 0 or scope.get("method") == "OPTIONS"
+                or scope.get("path", "").startswith(self.EXEMPT)):
+            return await self.app(scope, receive, send)
+        ip = (scope.get("client") or ("unknown", 0))[0]
+        if _internal(ip):  # the web server's own page rendering, Docker network, this machine
+            return await self.app(scope, receive, send)
+        redis = app.dependency_overrides.get(get_redis, get_redis)()
+        try:
+            await anyio.to_thread.run_sync(rate_limit.hit, redis, "ip_min", ip, self.per_minute, 60)
+        except RateLimited:
+            body = b'{"error":"rate_limited","message":"Too many requests, please try again later"}'
+            return await send_json(send, 429, body, [(b"retry-after", b"60")])
+        except Exception:  # noqa: BLE001 - Redis trouble must not block every request
+            pass
+        await self.app(scope, receive, send)
+
+
+def _internal(ip: str) -> bool:
+    """Private and loopback addresses are our own containers (the web app renders shop pages through the API for
+    every visitor, so it must not share one counter). Visitors arrive through the proxy with their real IP
+    (uvicorn --proxy-headers), so they are always counted."""
+    try:
+        addr = ipaddress.ip_address(ip)
+    except ValueError:
+        return False
+    return addr.is_private or addr.is_loopback
+
+
+async def send_json(send, status: int, body: bytes, extra=()):
+    await send({"type": "http.response.start", "status": status,
+                "headers": [(b"content-type", b"application/json"), (b"content-length", str(len(body)).encode()),
+                            *[(k.lower().encode(), v.encode()) for k, v in SECURITY_HEADERS.items()], *extra]})
+    await send({"type": "http.response.body", "body": body})
+
+
+app.add_middleware(IpRateLimitMiddleware, per_minute=_s.ip_requests_per_minute)
 # Outermost: answer only to known Host names (QA: "Host: evil.example" used to get 200).
 _hosts = [*LOCAL_HOSTS, *_s.allowed_hosts] + (["testserver"] if _s.env == "test" else [])
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=_hosts)

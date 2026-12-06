@@ -51,6 +51,9 @@ class Settings(BaseSettings):
     test_phones: list[str] = []  # e.g. ["9123456789", "9000000101"]
     test_otp_code: str = ""
     max_body_bytes: int = 1_000_000
+    # Audit P5-01: requests per minute from one IP address to the API (0 = off). Generous because many mobile users
+    # share one IP (carrier NAT); the per-action limits (OTP, bookings, uploads) stay the real guard.
+    ip_requests_per_minute: int = 600
 
     @field_validator("jwt_secret")
     @classmethod

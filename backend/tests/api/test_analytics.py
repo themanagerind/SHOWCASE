@@ -97,5 +97,8 @@ def test_purge_keeps_13_months(db, frozen):
 def test_fresh_anon_ids_cannot_flood_events_from_one_ip(client, login, db, frozen):
     """Security audit: rotating anon_id per request is capped per IP."""
     setup(client, login, db)
-    codes = [ev(client, "whatsapp_click", anon=f"flood-{i:06d}").status_code for i in range(601)]
+    codes = []
+    for i in range(601):  # spread over ~2 minutes so the general per-IP minute limit (P5-01) is not what stops it
+        frozen.tick(0.2)
+        codes.append(ev(client, "whatsapp_click", anon=f"flood-{i:06d}").status_code)
     assert codes[:600] == [200] * 600 and codes[600] == 429

@@ -388,3 +388,10 @@
 - An outside photo let that website see every visitor's IP address and time (tracking).
 - 2 pytest (refuse links incl. a marketplace photo path; old links hidden on storefront and owner view).
 - SPEC §4.2a updated.
+
+## Audit fix P5-01 — general per-IP request limit
+- Each visitor IP may make up to 600 API calls per minute. Above that the API answers 429 with "try again in 60 s".
+- Health checks are never limited.
+- The web app's own server and other private/Docker addresses are not counted, so shop pages keep working for everyone.
+- If Redis has trouble, requests still go through. Setting: `IP_REQUESTS_PER_MINUTE` (documented in `.env.example`).
+- 2 new pytest (limit, Retry-After, security headers, health exempt, next minute; internal IPs); SPEC §8 updated.
