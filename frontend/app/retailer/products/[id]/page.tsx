@@ -51,7 +51,7 @@ export default function EditProduct() {
         <h1>{t("r_edit")}: {product.name}</h1>
         {locked && <div className="banner warn">{t("r_lockedHelp")}</div>}
         {err && <div className="error">{err}</div>}
-        <ProductForm initial={product} lockedName={locked} submitLabel={t("r_save")} onSubmit={save}
+        <ProductForm maxPhotos={shop.max_photos} initial={product} lockedName={locked} submitLabel={t("r_save")} onSubmit={save}
           onCancel={() => router.push("/retailer/products")} />
       </div>
     </main>

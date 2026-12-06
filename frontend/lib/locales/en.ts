@@ -502,6 +502,15 @@ const en = {
   su_haveAccount: "Already have an account? Login",
   su_noAccount: "New here? Sign up",
   db_title: "My dashboard",
+  ph_title: "Photos",
+  ph_main: "Main",
+  ph_limit: "Your plan allows {n} photos. Remove one to add another.",
+  ph_errLimit: "Your plan allows fewer photos. Remove some and try again.",
+  ph_errNotYours: "Use photos uploaded from your own shop.",
+  ph_errDuplicate: "This photo is already added.",
+  ph_shopTitle: "Shop photos",
+  ph_shopHelp: "Customers see the first photo on your shop page. Photos are made smaller automatically before upload.",
+  ph_saved: "Photos saved",
 };
 
 export default en;

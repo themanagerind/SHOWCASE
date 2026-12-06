@@ -95,7 +95,7 @@ export default function RetailerProducts() {
 
       {!swapMode && !locked && canEdit && (
         adding ? (
-          <div className="card"><ProductForm submitLabel={t("r_save")} onSubmit={add} onCancel={() => setAdding(false)} /></div>
+          <div className="card"><ProductForm maxPhotos={shop.max_photos} submitLabel={t("r_save")} onSubmit={add} onCancel={() => setAdding(false)} /></div>
         ) : (
           <div className="row">
             {!full && <button className="btn" onClick={() => setAdding(true)}>+ {t("r_addProduct")}</button>}
@@ -144,7 +144,7 @@ export default function RetailerProducts() {
               <button className="small-btn danger" onClick={() => setToAdd(toAdd.filter((_, j) => j !== i))}>✕</button>
             </div>
           ))}
-          <ProductForm key={toAdd.length} submitLabel={`+ ${t("r_addToSwap")}`} onSubmit={(p) => setToAdd([...toAdd, p])} />
+          <ProductForm maxPhotos={shop.max_photos} key={toAdd.length} submitLabel={`+ ${t("r_addToSwap")}`} onSubmit={(p) => setToAdd([...toAdd, p])} />
           <div className="row">
             <button className="btn secondary" onClick={() => { setSwapMode(false); setToRemove(new Set()); setToAdd([]); }}>{t("r_cancel")}</button>
             <button className="btn" disabled={busy || (toRemove.size === 0 && toAdd.length === 0)} onClick={doSwap}>

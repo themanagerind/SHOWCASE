@@ -9,6 +9,9 @@ from app.models import Plan, Subscription
 from app.models.enums import LIVE_SUBSCRIPTION_STATUSES
 
 
+DEFAULT_MAX_PHOTOS = {"BASIC": 2, "PRO": 4, "PREMIUM": 8}  # used until the admin sets max_photos
+
+
 @dataclass(frozen=True)
 class PlanFeatures:
     code: str
@@ -16,6 +19,7 @@ class PlanFeatures:
     weekly_swap: bool
     visibility_scope: str
     raw: dict
+    max_photos: int = 2  # photos per product and for the shop (SPEC 4.2a)
 
     @classmethod
     def from_plan(cls, plan: Plan) -> "PlanFeatures":
@@ -26,6 +30,7 @@ class PlanFeatures:
             weekly_swap=bool(f.get("weekly_swap", True)),
             visibility_scope=f.get("visibility_scope", "PINCODE"),
             raw=f,
+            max_photos=f.get("max_photos") or DEFAULT_MAX_PHOTOS.get(plan.code, 2),
         )
 
     def has(self, feature: str) -> bool:
@@ -70,3 +75,14 @@ def product_features(db: Session, retailer) -> PlanFeatures:
     if retailer.approval_status != ShopApproval.APPROVED:
         return PlanFeatures.from_plan(db.scalar(select(Plan).where(Plan.code == PENDING_PLAN_CODE)))
     raise Forbidden("An active subscription is required", code="subscription_required")
+
+
+def photo_features_for_new_shop(db: Session) -> PlanFeatures:
+    from app.models import Plan
+
+    return PlanFeatures.from_plan(db.scalar(select(Plan).where(Plan.code == PENDING_PLAN_CODE)))
+
+
+def photo_features(db: Session, retailer) -> PlanFeatures:
+    """Photo limit: the live plan's; without one (waiting for approval, or expired) the smallest plan's."""
+    return get_live_features(db, retailer.id) or photo_features_for_new_shop(db)

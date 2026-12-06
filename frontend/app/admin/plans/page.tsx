@@ -12,6 +12,7 @@ function PlanEditor({ plan, onSaved }: { plan: AdminPlan; onSaved: (m: { ok: boo
   const [applyTo, setApplyTo] = useState<"NEW_ONLY" | "ALL">("NEW_ONLY");
   const [maxProducts, setMaxProducts] = useState(plan.features.max_products == null ? "" : String(plan.features.max_products));
   const [scope, setScope] = useState(String(plan.features.visibility_scope));
+  const [maxPhotos, setMaxPhotos] = useState(String(plan.features.max_photos ?? ({ BASIC: 2, PRO: 4, PREMIUM: 8 } as Record<string, number>)[plan.code] ?? 2));
 
   async function savePrices() {
     try {
@@ -24,7 +25,7 @@ function PlanEditor({ plan, onSaved }: { plan: AdminPlan; onSaved: (m: { ok: boo
   async function saveFeatures() {
     try {
       await api(`/admin/plans/${plan.code}/features`, {
-        method: "PATCH", body: JSON.stringify({ max_products: maxProducts.trim() ? Number(maxProducts) : null, visibility_scope: scope }),
+        method: "PATCH", body: JSON.stringify({ max_products: maxProducts.trim() ? Number(maxProducts) : null, visibility_scope: scope, max_photos: Number(maxPhotos) }),
       });
       onSaved({ ok: true, text: `${plan.code} features saved` });
     } catch (e) { onSaved({ ok: false, text: adminError(e) }); }
@@ -47,6 +48,7 @@ function PlanEditor({ plan, onSaved }: { plan: AdminPlan; onSaved: (m: { ok: boo
         <label className="mini">Max products (blank = unlimited)<input type="text" inputMode="numeric" value={maxProducts} onChange={(e) => setMaxProducts(e.target.value)} /></label>
         <label className="mini">Visibility<select value={scope} onChange={(e) => setScope(e.target.value)}>
           <option>PINCODE</option><option>CITY</option><option>INDIA</option></select></label>
+        <label className="mini">Max photos (per product and shop, 1–10)<input type="text" inputMode="numeric" value={maxPhotos} onChange={(e) => setMaxPhotos(e.target.value)} /></label>
       </div>
       <button className="btn secondary" onClick={saveFeatures}>Save features</button>
     </div>

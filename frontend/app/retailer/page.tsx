@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, logout, rupees } from "@/lib/api";
+import ShopPhotos from "@/components/ShopPhotos";
 import DeviceSessions from "@/components/DeviceSessions";
 import RetailerNav from "@/components/RetailerNav";
 import RewardCard from "@/components/RewardCard";
@@ -58,6 +59,7 @@ export default function RetailerDashboard() {
           </Link>
         )}
       </div>
+      <ShopPhotos initial={shop.photos} max={shop.max_photos} />
 
       <div className="stats">
         <div className="stat">

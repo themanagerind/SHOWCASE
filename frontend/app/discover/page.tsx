@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import {
   api, ApiError, distanceLabel, type Discovery, type DiscoveredShop, type Favourite, type FoundProduct, isLoggedIn, type Profile,
-  type ProductSearch, RADIUS_OPTIONS, rupees,
+  photoSrc, type ProductSearch, RADIUS_OPTIONS, rupees,
 } from "@/lib/api";
 import MarketEntryCard from "@/components/MarketEntryCard";
 import { useI18n } from "@/lib/i18n";
@@ -173,7 +173,7 @@ export default function DiscoverPage() {
         ) : (
           products.map((p) => (
             <Link className="card fav plink" key={p.id} href={`/${p.shop_slug}`}>
-              {p.photo ? <img className="thumb" src={p.photo} alt="" loading="lazy" /> : <div className="thumb" />}
+              {p.photo ? <img className="thumb" src={photoSrc(p.photo) ?? undefined} alt="" loading="lazy" /> : <div className="thumb" />}
               <div className="info">
                 <div className="pname">{p.name}</div>
                 <div>
@@ -197,7 +197,7 @@ export default function DiscoverPage() {
               <h2 className="section-title">♥ {t("favourites")}</h2>
               {favourites.map((f) => (
                 <div className="card fav" key={`fav-${f.slug}`}>
-                  {f.photo ? <img className="thumb" src={f.photo} alt="" loading="lazy" /> : <div className="thumb" />}
+                  {f.photo ? <img className="thumb" src={photoSrc(f.photo) ?? undefined} alt="" loading="lazy" /> : <div className="thumb" />}
                   <div className="info">
                     <Link href={`/${f.slug}`}>{f.shop_name}</Link>
                     <div className="muted">{f.category} · <span className="cap">{f.city}</span></div>
@@ -218,7 +218,7 @@ export default function DiscoverPage() {
           ) : (
             items.filter((s) => shopQuery.trim() || !favourites.some((f) => f.slug === s.slug)).map((s) => (
               <div className="card fav" key={s.slug}>
-                {s.photo ? <img className="thumb" src={s.photo} alt="" loading="lazy" /> : <div className="thumb" />}
+                {s.photo ? <img className="thumb" src={photoSrc(s.photo) ?? undefined} alt="" loading="lazy" /> : <div className="thumb" />}
                 <div className="info">
                   <Link href={`/${s.slug}`}>{s.shop_name}</Link>
                   <div className="muted">

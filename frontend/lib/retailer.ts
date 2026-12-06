@@ -22,6 +22,8 @@ export type MyShop = {
   first_listing_free: boolean;
   active_products: number;
   max_products: number | null;
+  max_photos: number; // photos per product and for the shop on this plan (SPEC 4.2a)
+  photos: string[];
   customers_count: number;
   share_link: string;
   rating_avg: number;
@@ -50,6 +52,7 @@ export type ProductInput = {
   mrp_paise?: number | null;
   wallet_discount_paise: number;
   stock_qty: number;
+  photos?: string[];
 };
 
 /** Loads the signed-in retailer's shop; sends to login / shop setup when needed. */
@@ -104,6 +107,10 @@ export function errorKey(e: unknown): MessageKey {
       weekly_lock: "r_errLock",
       subscription_required: "r_errPlan",
       invalid_discount: "r_errDiscount",
+      photo_limit: "ph_errLimit",
+      photo_invalid: "mk_photoError",
+      photo_not_yours: "ph_errNotYours",
+      photo_duplicate: "ph_errDuplicate",
     } as Record<string, MessageKey>)[e.code] ?? commonErrorKey(e)
   );
 }
@@ -112,3 +119,11 @@ export const fmtDate = (iso: string, lang: Lang) =>
   new Date(iso).toLocaleString(intlLocale(lang), {
     timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit",
   });
+
+/** Uploads an already-shrunk JPEG; returns the photo's path to save in `photos`. */
+export async function uploadShopPhoto(blob: Blob): Promise<string> {
+  const r = await api<{ id: string; url: string }>("/retailers/me/photos", {
+    method: "POST", body: blob, headers: { "Content-Type": "image/jpeg" },
+  });
+  return r.url;
+}

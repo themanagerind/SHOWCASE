@@ -306,3 +306,4 @@ fieldset.plain:disabled { opacity: .7; }
 .tile-icon { font-size: 28px; }
 .home-actions .caps { text-transform: uppercase; letter-spacing: 0.04em; }
 .section-title{font-size:16px;margin:8px 0 0;color:var(--navy)}
+.ph-main{position:absolute;left:4px;bottom:4px;background:var(--navy);color:#fff;font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px}

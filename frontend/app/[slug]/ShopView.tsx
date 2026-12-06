@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { api, ApiError, isLoggedIn, rupees, type Product, type Storefront } from "@/lib/api";
+import { api, ApiError, isLoggedIn, photoSrc, rupees, type Product, type Storefront } from "@/lib/api";
 import { bookingErrorKey, fill } from "@/lib/bookings";
 import ShopReviews from "@/components/ShopReviews";
 import { useI18n } from "@/lib/i18n";
@@ -65,7 +65,7 @@ export default function ShopView({ data: initial, slug, source }: { data: Storef
 
   return (
     <main className="stack">
-      {shop.photos[0] && <img className="cover" src={shop.photos[0]} alt={shop.shop_name} />}
+      {shop.photos[0] && <img className="cover" src={photoSrc(shop.photos[0]) ?? undefined} alt={shop.shop_name} />}
       <div className="card stack">
         <div>
           <h1>{shop.shop_name}</h1>
@@ -107,7 +107,7 @@ export default function ShopView({ data: initial, slug, source }: { data: Storef
         <div className="products">
           {products.map((p) => (
             <div className="product" key={p.id} data-pid={p.id}>
-              {p.photos[0] ? <img src={p.photos[0]} alt={p.name} loading="lazy" /> : <div className="ph" />}
+              {p.photos[0] ? <img src={photoSrc(p.photos[0]) ?? undefined} alt={p.name} loading="lazy" /> : <div className="ph" />}
               <div className="body">
                 <div className="name">{p.name}</div>
                 <div>

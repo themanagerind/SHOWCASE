@@ -16,8 +16,14 @@ TIME = r"^([01]\d|2[0-3]):[0-5]\d$"
 DAYS = {"mon", "tue", "wed", "thu", "fri", "sat", "sun"}
 
 
+# A photo the shop uploaded itself (SPEC 4.2a); ownership is checked in shop_photo_service.
+OWN_PHOTO_URL = re.compile(r"^/api/v1/retailers/media/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.jpg$")
+
+
 def _check_photo(url: str) -> str:
-    """Photos are shown to every visitor: https only, no huge strings / data: or javascript: URLs."""
+    """Photos are shown to every visitor: an uploaded photo, or an https link (no huge strings / data: URLs)."""
+    if OWN_PHOTO_URL.match(url):
+        return url
     if len(url) > 500 or not url.startswith("https://") or any(c in url for c in ' "\'<>\n\r\t'):
         raise ValueError("Photo must be an https:// link of at most 500 characters")
     return url
@@ -147,6 +153,7 @@ class RetailerPublicOut(BaseModel):
 
 class RetailerOwnerOut(RetailerPublicOut):
     id: uuid.UUID
+    max_photos: int = 2  # photos per product and for the shop on the current plan (SPEC 4.2a)
     plan_code: str | None
     subscription_status: str | None
     plan_expired: bool = False  # had a plan that is no longer live (SPEC 5 limited access)
@@ -238,3 +245,8 @@ class KeepIn(BaseModel):
 class StorefrontOut(BaseModel):
     shop: RetailerPublicOut
     products: list[ProductOut]
+
+
+class PhotoOut(BaseModel):
+    id: str
+    url: str

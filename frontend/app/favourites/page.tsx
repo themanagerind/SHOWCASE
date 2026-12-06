@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
-import { api, isLoggedIn, type Favourite } from "@/lib/api";
+import { api, isLoggedIn, photoSrc, type Favourite } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 
 function Favourites() {
@@ -51,7 +51,7 @@ function Favourites() {
       ) : (
         items.map((f) => (
           <div className={`card fav ${f.available ? "" : "unavailable"}`} key={f.slug}>
-            {f.photo ? <img className="thumb" src={f.photo} alt="" loading="lazy" /> : <div className="thumb" />}
+            {f.photo ? <img className="thumb" src={photoSrc(f.photo) ?? undefined} alt="" loading="lazy" /> : <div className="thumb" />}
             <div className="info">
               {f.available ? <Link href={`/${f.slug}`}>{f.shop_name}</Link>
                 : f.limited_view ? <Link href={`/bookings/shop/${f.slug}`}>{f.shop_name}</Link>

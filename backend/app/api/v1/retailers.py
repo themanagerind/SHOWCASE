@@ -3,19 +3,22 @@ import uuid
 from urllib.parse import quote
 
 import qrcode
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import Response
+from redis import Redis
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core import clock
+from app.core import clock, rate_limit
 from app.core.config import get_settings
+from app.core.redis import get_redis
 from app.core.dependencies import get_current_retailer, get_current_user, require_plan, require_plan_or_pending
 from app.db.session import get_db
 from app.models import Retailer, Subscription, User
 from app.models.enums import ShopApproval
 from app.schemas.retailer import (
     KeepIn,
+    PhotoOut,
     ProductCreate,
     ProductOut,
     ProductUpdate,
@@ -28,7 +31,7 @@ from app.schemas.retailer import (
     SwapIn,
     SwapOut,
 )
-from app.services import customer_service, plan_service, product_service, retailer_service
+from app.services import customer_service, plan_service, product_service, retailer_service, shop_photo_service
 
 router = APIRouter(prefix="/retailers", tags=["retailers"])
 
@@ -46,11 +49,11 @@ def wa_url(number: str | None) -> str | None:
     return f"https://wa.me/{digits}"
 
 
-def _public_out(retailer: Retailer) -> RetailerPublicOut:
+def _public_out(retailer: Retailer, max_photos: int | None = None) -> RetailerPublicOut:
     lat, lng = retailer_service.lat_lng(retailer)
     return RetailerPublicOut(
         slug=retailer.slug, shop_name=retailer.shop_name, category=retailer.category,
-        description=retailer.description, photos=retailer.photos, address_line=retailer.address_line,
+        description=retailer.description, photos=shop_photo_service.visible(retailer.photos, max_photos), address_line=retailer.address_line,
         city=retailer.city, state=retailer.state, pincode=retailer.pincode, lat=lat, lng=lng,
         timings=retailer.timings, phone=retailer.phone, whatsapp_number=retailer.whatsapp_number,
         whatsapp_url=wa_url(retailer.whatsapp_number), payment_link=retailer.payment_link, upi_id=retailer.upi_id,
@@ -73,6 +76,7 @@ def _owner_out(db: Session, retailer: Retailer) -> RetailerOwnerOut:
         swap_locks=features.weekly_swap if features else True,
         first_listing_free=not retailer.first_swap_done,
         active_products=product_service.active_count(db, retailer.id),
+        max_photos=plan_service.photo_features(db, retailer).max_photos,
         max_products=product_limits.max_products if product_limits else None,
         customers_count=customer_service.count_customers(db, retailer),
         share_link=_share_link(retailer, "link"),
@@ -184,7 +188,25 @@ def keep_products(body: KeepIn, retailer: Retailer = Depends(get_current_retaile
     product_service.keep_products(db, retailer, body.keep)
 
 
+@router.post("/me/photos", response_model=PhotoOut, status_code=201)
+async def upload_photo(request: Request, retailer: Retailer = Depends(get_current_retailer),
+                       db: Session = Depends(get_db), redis: Redis = Depends(get_redis)):
+    """Raw image body (Content-Type image/jpeg|png|webp), at most 1 MB — the app shrinks photos before upload."""
+    rate_limit.hit(redis, "shop_photo", str(retailer.id), 60, 3600)
+    photo = shop_photo_service.upload(db, retailer, await request.body())
+    return PhotoOut(id=str(photo.id), url=shop_photo_service.photo_url(photo.id))
+
+
+@router.get("/media/{photo_id}.jpg")
+def media(photo_id: uuid.UUID, db: Session = Depends(get_db)):
+    return Response(content=shop_photo_service.servable(db, photo_id), media_type="image/jpeg", headers={
+        "Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff"})
+
+
 @router.get("/{slug}", response_model=StorefrontOut)
 def storefront(slug: str, db: Session = Depends(get_db)):
     retailer = retailer_service.get_public(db, slug)
-    return StorefrontOut(shop=_public_out(retailer), products=product_service.list_public(db, retailer))
+    limit = plan_service.photo_features(db, retailer).max_photos
+    products = [ProductOut.model_validate(p).model_copy(update={"photos": shop_photo_service.visible(p.photos, limit)})
+                for p in product_service.list_public(db, retailer)]
+    return StorefrontOut(shop=_public_out(retailer, limit), products=products)

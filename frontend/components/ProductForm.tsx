@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import PhotoPicker from "@/components/PhotoPicker";
 import { useI18n } from "@/lib/i18n";
 import { type ProductInput, toPaise, toRupeesInput } from "@/lib/retailer";
 
@@ -10,9 +11,10 @@ type Props = {
   lockedName?: boolean; // during the weekly lock the name cannot change
   onSubmit: (p: ProductInput) => Promise<void> | void;
   onCancel?: () => void;
+  maxPhotos: number; // from the shop's plan (SPEC 4.2a)
 };
 
-export default function ProductForm({ initial, submitLabel, lockedName, onSubmit, onCancel }: Props) {
+export default function ProductForm({ initial, submitLabel, lockedName, onSubmit, onCancel, maxPhotos }: Props) {
   const { t } = useI18n();
   const [f, setF] = useState({
     name: initial?.name ?? "",
@@ -22,6 +24,7 @@ export default function ProductForm({ initial, submitLabel, lockedName, onSubmit
     discount: toRupeesInput(initial?.wallet_discount_paise),
     stock: String(initial?.stock_qty ?? 1),
   });
+  const [photos, setPhotos] = useState<string[]>(initial?.photos ?? []);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
@@ -47,7 +50,7 @@ export default function ProductForm({ initial, submitLabel, lockedName, onSubmit
     try {
       await onSubmit({
         name: f.name.trim(), description: f.description.trim() || null, price_paise: price, mrp_paise: mrp,
-        wallet_discount_paise: discount, stock_qty: stockText === "" ? 0 : parseInt(stockText, 10),
+        wallet_discount_paise: discount, stock_qty: stockText === "" ? 0 : parseInt(stockText, 10), photos,
       });
     } finally {
       setBusy(false);
@@ -56,6 +59,7 @@ export default function ProductForm({ initial, submitLabel, lockedName, onSubmit
 
   return (
     <form className="stack" onSubmit={submit}>
+      <PhotoPicker value={photos} onChange={setPhotos} max={maxPhotos} />
       <div>
         <label htmlFor="pname">{t("r_productName")}</label>
         <input id="pname" type="text" value={f.name} onChange={set("name")} required minLength={2} disabled={lockedName} />

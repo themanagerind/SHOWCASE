@@ -581,7 +581,8 @@ def update_plan_prices(db: Session, admin: AdminUser, plan_code: str, *, monthly
     return new
 
 
-FEATURE_KEYS = {"max_products", "weekly_swap", "visibility_scope", "analytics", "ml_leads", "broadcast", "courier"}
+MAX_PHOTOS_LIMIT = 10  # PhotoUrl lists accept at most 10
+FEATURE_KEYS = {"max_products", "max_photos", "weekly_swap", "visibility_scope", "analytics", "ml_leads", "broadcast", "courier"}
 
 
 def update_plan_features(db: Session, admin: AdminUser, plan_code: str, features: dict) -> dict:
@@ -594,6 +595,10 @@ def update_plan_features(db: Session, admin: AdminUser, plan_code: str, features
         not isinstance(features["max_products"], int) or features["max_products"] < 1
     ):
         raise DomainError("max_products must be a positive number or null (unlimited)", code="invalid_features")
+    if "max_photos" in features and (
+        type(features["max_photos"]) is not int or not 1 <= features["max_photos"] <= MAX_PHOTOS_LIMIT
+    ):
+        raise DomainError(f"max_photos must be a number from 1 to {MAX_PHOTOS_LIMIT}", code="invalid_features")
     plan = get_plan(db, plan_code)
     old = dict(plan.features)
     plan.features = {**plan.features, **features}

@@ -325,3 +325,10 @@
 - Favourites hidden while searching; guests see the nearby list directly; Products tab unchanged.
 - New keys `searchShops`, `nearbyShops` in 8 languages (replace `categoryPlaceholder`).
 - 1 new pytest (name, category, case, LIKE wildcards, slug, length limit).
+
+## Retailer photo upload with plan photo limit (owner request 2026-12-06)
+- Retailers upload shop photos (dashboard) and product photos (product form) from the phone; first photo is the main one.
+- Phone shrinks the photo, server re-encodes as JPEG and removes EXIF (GPS); 2.6 MB test photo stored as ~400 KB.
+- New plan feature `max_photos` (BASIC 2, PRO 4, PREMIUM 8), editable by SUPER_ADMIN on Admin → Plans; extra photos hidden after a downgrade.
+- Migration `0019` (`shop_photos` table + defaults); a shop can only use its own uploads; 60 uploads/hour.
+- 6 new pytest (compression/EXIF, retailer-only, plan limit, admin change, downgrade, other shop's photo).

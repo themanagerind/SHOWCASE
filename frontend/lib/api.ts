@@ -1,6 +1,10 @@
 // Thin client for the Showcase API. Tokens live in localStorage (MVP); refresh is automatic on 401.
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8001/api/v1";
 
+/** Uploaded shop/product photos are stored as "/api/v1/..." paths on the API server; links stay as they are. */
+export const photoSrc = (u: string | null | undefined) =>
+  u ? (u.startsWith("/") ? `${new URL(API_URL).origin}${u}` : u) : null;
+
 const ACCESS = "showcase.access";
 const REFRESH = "showcase.refresh";
 

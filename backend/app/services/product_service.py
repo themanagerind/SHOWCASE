@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 from app.core import clock
 from app.core.errors import DomainError, Forbidden, NotFound
 from app.models import Product, ProductSwap, Retailer, User
-from app.services import plan_service
+from app.services import plan_service, shop_photo_service
 from app.services.plan_service import PlanFeatures
 
 SWAP_LOCK = timedelta(days=7)
@@ -94,6 +94,7 @@ def _get_own(db: Session, retailer: Retailer, product_id: uuid.UUID) -> Product:
 def add_product(db: Session, retailer: Retailer, user: User, data: dict) -> Product:
     now = clock.now()
     features = plan_service.product_features(db, retailer)
+    shop_photo_service.check_photos(db, retailer, data.get("photos"))
     retailer = _lock_retailer(db, retailer.id)
     if retailer.first_swap_done:
         check_weekly_lock(retailer, features, now)
@@ -130,6 +131,8 @@ def swap(db: Session, retailer: Retailer, user: User, remove_ids: list[uuid.UUID
         raise DomainError("Duplicate product in remove list", code="invalid_swap")
     now = clock.now()
     features = plan_service.product_features(db, retailer)
+    for data in add:
+        shop_photo_service.check_photos(db, retailer, data.get("photos"))
     retailer = _lock_retailer(db, retailer.id)
     check_weekly_lock(retailer, features, now)
 
@@ -159,6 +162,8 @@ def edit_product(db: Session, retailer: Retailer, product_id: uuid.UUID, data: d
     unknown = data.keys() - ALWAYS_EDITABLE - LOCKED_FIELDS
     if unknown:
         raise DomainError(f"Cannot edit fields: {', '.join(sorted(unknown))}", code="invalid_fields")
+    if "photos" in data:
+        shop_photo_service.check_photos(db, retailer, data["photos"])
     price = data.get("price_paise", product.price_paise)
     discount = data.get("wallet_discount_paise", product.wallet_discount_paise)
     if not 0 < discount <= price:

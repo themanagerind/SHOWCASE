@@ -68,6 +68,9 @@ def _slug_taken(db: Session, slug: str) -> bool:
 
 
 def create(db: Session, user: User, data: dict) -> Retailer:
+    from app.services import shop_photo_service
+
+    shop_photo_service.check_photos(db, None, data.get("photos"))
     """Only a person a SUPER_ADMIN made a retailer gets here. The shop is ready but not online (PENDING) until the
     SUPER_ADMIN switches on Go live; the free trial starts then (owner decisions 2026-12-06)."""
     require_retailer_account(user)
@@ -154,6 +157,10 @@ def resubmit(db: Session, retailer: Retailer) -> Retailer:
 
 
 def update(db: Session, retailer: Retailer, data: dict) -> Retailer:
+    from app.services import shop_photo_service
+
+    if "photos" in data:
+        shop_photo_service.check_photos(db, retailer, data["photos"])
     if "slug" in data:
         slug = validate_slug(data.pop("slug"))
         if slug != retailer.slug:
