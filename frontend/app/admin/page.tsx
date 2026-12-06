@@ -42,14 +42,14 @@ export default function AdminOverview() {
       <div className="note">Updated {dt(o.generated_at)} · days and months in Indian time</div>
 
       <section className="card stack">
-        <h2>Approval requests</h2>
+        <h2>Go live requests</h2>
         {a.pending > 0 ? (
           <div className="banner warn">
-            <b>{a.pending}</b> shop{a.pending === 1 ? "" : "s"} waiting for approval
+            <b>{a.pending}</b> shop{a.pending === 1 ? "" : "s"} waiting for Go live
             {a.oldest_waiting_since && <> · oldest since {dt(a.oldest_waiting_since)}</>}
           </div>
         ) : <div className="banner ok">No shop is waiting.</div>}
-        <Link className="btn" href="/admin/approvals">Open shop approvals</Link>
+        <Link className="btn" href="/admin/approvals">Open Go live list</Link>
       </section>
 
       <section className="card stack">
@@ -66,8 +66,8 @@ export default function AdminOverview() {
       <section className="card stack">
         <h2>Shops</h2>
         <div className="stats">
-          <Stat n={s.approved} label="Approved" href="/admin/retailers" />
-          <Stat n={s.pending} label="Waiting for approval" href="/admin/approvals" />
+          <Stat n={s.approved} label="Live (Go live ON)" href="/admin/retailers" />
+          <Stat n={s.pending} label="Waiting for Go live" href="/admin/approvals" />
           <Stat n={s.rejected} label="Rejected" />
           <Stat n={s.new_last_30_days} label="New in 30 days" />
           <Stat n={s.live_by_plan.BASIC ?? 0} label="Live on BASIC" />

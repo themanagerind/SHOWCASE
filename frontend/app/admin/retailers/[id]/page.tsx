@@ -47,8 +47,23 @@ export default function AdminRetailer() {
       <div className="card stack">
         <h1>{d.retailer.shop_name}</h1>
         <div className="muted">{d.retailer.phone} · <span className="cap">{d.retailer.city}</span> · <a href={`/${d.retailer.slug}`}>/{d.retailer.slug}</a></div>
-        <div className="note">{d.stats.category} · {d.stats.address} · signed up {dt(d.stats.created_at)} · approval: <b>{d.stats.approval_status}</b>
+        <div className="note">{d.stats.category} · {d.stats.address} · signed up {dt(d.stats.created_at)} · status: <b>{d.stats.approval_status === "APPROVED" ? "LIVE" : d.stats.approval_status === "PENDING" ? "WAITING FOR GO LIVE" : d.stats.approval_status}</b>
           {d.stats.rejection_reason && <> (reason: {d.stats.rejection_reason})</>}</div>
+        {["APPROVED", "PENDING"].includes(d.stats.approval_status) && (
+          <div className={`banner ${d.stats.approval_status === "APPROVED" ? "info" : "warn"}`}>
+            Go live is <b>{d.stats.approval_status === "APPROVED" ? "ON" : "OFF"}</b>
+            {d.stats.approval_status === "APPROVED" ? ": the shop is online." : ": the shop is not online."}
+            {isSuper && (
+              <div style={{ marginTop: 8 }}>
+                {d.stats.approval_status === "APPROVED"
+                  ? <button className="btn secondary" onClick={() => confirm("Switch Go live OFF? The shop is hidden at once; nothing is deleted.")
+                      && act("Go live OFF", () => post("/go-live", { live: false }))}>Switch Go live OFF</button>
+                  : <button className="btn" onClick={() => confirm("Switch Go live ON? The shop goes online now (free trial starts the first time).")
+                      && act("Go live ON", () => post("/go-live", { live: true }))}>Switch Go live ON</button>}
+              </div>
+            )}
+          </div>
+        )}
         <div className="stats">
           <div className="stat"><div className="num">{d.stats.active_products}</div><div className="lbl">Products online</div></div>
           <div className="stat"><div className="num">{d.stats.customers}</div><div className="lbl">Customers</div></div>

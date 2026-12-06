@@ -1,7 +1,8 @@
 """Who is a retailer (owner decision 2026-12-06).
 
 Everyone signs up as a normal user. Only a SUPER_ADMIN makes a user a retailer ("upgrade"); from then on that phone
-logs in to its RETAILER account and lands on the retailer dashboard. The customer data (points, history) stays saved
+logs in to its RETAILER account and lands on the retailer dashboard. The shop they set up goes online only when the
+SUPER_ADMIN switches on Go live. The customer data (points, history) stays saved
 but is not used while the person is a retailer. The admin can take the role back: the shop is SUSPENDED (hidden,
 nothing deleted) and the person logs in as a normal user again.
 """
@@ -12,7 +13,7 @@ from app.core import clock
 from app.core.errors import Conflict, NotFound
 from app.models import AdminUser, Booking, Customer, MarketListing, Retailer, User
 from app.models.enums import AccountType, BookingStatus, MarketListingStatus, ShopApproval
-from app.services import auth_service, plan_service, subscription_service
+from app.services import auth_service, subscription_service
 
 
 def _customer(db: Session, customer_id) -> tuple[Customer, User]:
@@ -69,11 +70,8 @@ def grant(db: Session, admin: AdminUser, customer_id) -> User:
         db.flush()
     shop_user.retailer_granted_at, shop_user.is_active = clock.now(), True
     shop = db.scalar(select(Retailer).where(Retailer.user_id == shop_user.id, Retailer.deleted_at.is_(None)))
-    if shop is not None and shop.approval_status != ShopApproval.APPROVED:
-        shop.approval_status, shop.rejection_reason = ShopApproval.APPROVED, None
-        shop.reviewed_at, shop.reviewed_by_admin_id = clock.now(), admin.id
-        if plan_service.get_live_subscription(db, shop.id) is None:
-            subscription_service.start_trial_if_enabled(db, shop)
+    if shop is not None and shop.approval_status == ShopApproval.SUSPENDED:
+        shop.approval_status = ShopApproval.PENDING  # back, but online only after Go live again
     auth_service.revoke_all_sessions(db, user.id)  # next login opens the retailer dashboard
     subscription_service.audit(db, admin, "retailer_granted", retailer_id=shop.id if shop else None,
                                new={"user_id": str(user.id), "customer_id": str(customer.id)})

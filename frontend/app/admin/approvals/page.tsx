@@ -11,7 +11,7 @@ type Row = {
   approval_status: "PENDING" | "APPROVED" | "REJECTED"; rejection_reason: string | null;
 };
 
-/** Admin: new shops go online only after a SUPER_ADMIN approves them (owner decision 2026-12-06). */
+/** Admin: a ready shop goes online only when a SUPER_ADMIN switches on Go live (owner decisions 2026-12-06). */
 export default function AdminApprovals() {
   const ok = useAdminGate();
   const isSuper = useIsSuperAdmin(ok);
@@ -29,10 +29,10 @@ export default function AdminApprovals() {
     setBusy(true);
     setMsg(null);
     try {
-      await api(`/admin/retailers/${r.id}/${action}`, {
-        method: "POST", ...(action === "reject" ? { body: JSON.stringify({ reason: reason.trim() }) } : {}),
+      await api(`/admin/retailers/${r.id}/${action === "approve" ? "go-live" : "reject"}`, {
+        method: "POST", body: JSON.stringify(action === "reject" ? { reason: reason.trim() } : { live: true }),
       });
-      setMsg({ ok: true, text: action === "approve" ? `${r.shop_name} approved — it is online now.` : `${r.shop_name} rejected.` });
+      setMsg({ ok: true, text: action === "approve" ? `${r.shop_name} is live now.` : `${r.shop_name} rejected.` });
       setRejecting(null);
       setReason("");
     } catch (e) { setMsg({ ok: false, text: adminError(e) }); }
@@ -44,17 +44,18 @@ export default function AdminApprovals() {
   return (
     <main className="stack wide">
       <AdminNav />
-      <h1>Shop approvals</h1>
+      <h1>Go live</h1>
+      <div className="note">Shops whose retailer has filled in the details. A shop is online only after you switch on Go live; its free trial starts then. You can switch it off any time on the shop&apos;s page.</div>
       <div className="chips">
         {(["PENDING", "REJECTED"] as const).map((s) => (
           <button key={s} className={`chip ${tab === s ? "on" : ""}`} aria-pressed={tab === s} onClick={() => setTab(s)}>
-            {s === "PENDING" ? "Waiting" : "Rejected"}
+            {s === "PENDING" ? "Waiting for Go live" : "Rejected"}
           </button>
         ))}
       </div>
       {!isSuper && <div className="note">{VIEW_ONLY_NOTE}</div>}
       {msg && <div className={msg.ok ? "success" : "banner warn"} role="status">{msg.text}</div>}
-      {items.length === 0 && <div className="card muted">{tab === "PENDING" ? "No shops waiting." : "No rejected shops."}</div>}
+      {items.length === 0 && <div className="card muted">{tab === "PENDING" ? "No shops waiting for Go live." : "No rejected shops."}</div>}
       {items.map((r) => (
         <div className="card stack" key={r.id}>
           <div>
@@ -76,7 +77,7 @@ export default function AdminApprovals() {
               </div>
             ) : (
               <div className="row">
-                <button className="btn" disabled={busy} onClick={() => confirm(`Approve ${r.shop_name}? It goes online and its free trial starts.`) && act(r, "approve")}>Approve</button>
+                <button className="btn" disabled={busy} onClick={() => confirm(`Go live: ${r.shop_name}? It goes online now and its free trial starts.`) && act(r, "approve")}>Go live ON</button>
                 <button className="btn secondary" disabled={busy} onClick={() => setRejecting(r.id)}>Reject…</button>
               </div>
             )

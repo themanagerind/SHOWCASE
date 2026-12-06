@@ -1,4 +1,5 @@
-"""One login for everyone; only the SUPER_ADMIN makes a user a retailer (owner decisions 2026-12-06)."""
+"""One login for everyone; only the SUPER_ADMIN makes a user a retailer and switches a shop's Go live on or off
+(owner decisions 2026-12-06)."""
 import uuid
 from datetime import timedelta
 
@@ -53,10 +54,29 @@ def test_super_admin_makes_a_user_a_retailer_who_then_lands_on_the_shop(client, 
     token = shop["access_token"]
     assert client.get("/api/v1/retailers/me", headers=auth(token)).json()["error"] == "no_shop"
     r = client.post("/api/v1/retailers", json=SHOP, headers=auth(token))
-    assert r.status_code == 201 and r.json()["approval_status"] == "APPROVED"  # live at once, no approval queue
+    assert r.status_code == 201 and r.json()["approval_status"] == "PENDING"  # ready, waiting for Go live
+    assert client.get("/api/v1/subscriptions/me", headers=auth(token)).json()["status"] is None  # no trial yet
+    assert client.get("/api/v1/retailers/sharma-electronics").status_code == 404
+
+    shop_id = r.json()["id"]
+    assert client.post(f"/api/v1/admin/retailers/{shop_id}/go-live", json={"live": True},
+                       headers=auth(support)).status_code == 403
+    r = client.post(f"/api/v1/admin/retailers/{shop_id}/go-live", json={"live": True}, headers=auth(sa))
+    assert r.status_code == 200 and r.json()["approval_status"] == "APPROVED"
     sub = client.get("/api/v1/subscriptions/me", headers=auth(token)).json()
-    assert (sub["status"], sub["plan_code"]) == ("TRIAL", "PRO")
+    assert (sub["status"], sub["plan_code"]) == ("TRIAL", "PRO")  # the trial starts on Go live
     assert client.get("/api/v1/retailers/sharma-electronics").status_code == 200
+
+    # Go live OFF any time: hidden again, nothing deleted; ON again needs no new trial.
+    r = client.post(f"/api/v1/admin/retailers/{shop_id}/go-live", json={"live": False}, headers=auth(sa))
+    assert r.json()["approval_status"] == "PENDING"
+    assert client.get("/api/v1/retailers/sharma-electronics").status_code == 404
+    r = client.post(f"/api/v1/admin/retailers/{shop_id}/go-live", json={"live": False}, headers=auth(sa))
+    assert r.json()["error"] == "not_live"
+    client.post(f"/api/v1/admin/retailers/{shop_id}/go-live", json={"live": True}, headers=auth(sa))
+    assert client.get("/api/v1/retailers/sharma-electronics").status_code == 200
+    actions = db.scalars(select(SubscriptionAuditLog.action)).all()
+    assert actions.count("shop_live_on") == 2 and "shop_live_off" in actions
     assert client.get("/api/v1/customers/me", headers=auth(token)).json()["error"] == "customer_account_only"
 
     detail = client.get(f"/api/v1/admin/customers/{cid}", headers=auth(sa)).json()
@@ -74,6 +94,9 @@ def test_removing_the_role_hides_the_shop_and_the_person_is_a_user_again(client,
     shop = login("9000000555")
     client.post("/api/v1/retailers", json=SHOP, headers=auth(shop["access_token"]))
     shop_id = db.scalar(select(Retailer.id).where(Retailer.slug == "sharma-electronics"))
+    set_setting(db, "trial", {"enabled": True, "duration_value": 30, "duration_unit": "days", "plan_code": "PRO"})
+    client.post(f"/api/v1/admin/retailers/{shop_id}/go-live", json={"live": True}, headers=auth(sa))
+    assert client.get("/api/v1/retailers/sharma-electronics").status_code == 200
 
     r = client.post(f"/api/v1/admin/customers/{cid}/remove-retailer", headers=auth(sa))
     assert r.status_code == 200 and r.json() == {"is_retailer": False}
@@ -85,10 +108,10 @@ def test_removing_the_role_hides_the_shop_and_the_person_is_a_user_again(client,
     assert client.post(f"/api/v1/admin/retailers/{shop_id}/approve", headers=auth(sa)).json()["error"] == "shop_suspended"
     assert client.post(f"/api/v1/admin/customers/{cid}/remove-retailer", headers=auth(sa)).json()["error"] == "not_retailer"
 
-    # Made a retailer again: the same shop comes back.
+    # Made a retailer again: the same shop comes back, online after Go live again.
     client.post(f"/api/v1/admin/customers/{cid}/make-retailer", headers=auth(sa))
     db.expire_all()
-    assert db.get(Retailer, shop_id).approval_status.value == "APPROVED"
+    assert db.get(Retailer, shop_id).approval_status.value == "PENDING"
     assert "retailer_revoked" in db.scalars(select(SubscriptionAuditLog.action)).all()
 
 

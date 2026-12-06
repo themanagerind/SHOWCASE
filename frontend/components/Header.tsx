@@ -36,6 +36,8 @@ export default function Header() {
     <header className="header">
       <Link href="/" className="brand">{t("appName")}</Link>
       <nav>
+        {/* The home page has its own Login / Sign up buttons: no links here (owner request 2026-12-06). */}
+        {pathname === "/" ? null : <>
         {!shopAccount && <Link href="/discover">{t("navDiscover")}</Link>}
         {loggedIn && shopAccount ? (
           <Link href="/retailer">{t("r_myShop")}</Link>
@@ -50,6 +52,7 @@ export default function Header() {
         ) : (
           <Link href="/login">{t("login")}</Link>
         )}
+        </>}
         <select className="lang-select" value={lang} onChange={(e) => changeLang(e.target.value as Lang)} aria-label={t("language")}>
           {LANGS.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
         </select>

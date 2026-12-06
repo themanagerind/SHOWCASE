@@ -262,3 +262,10 @@
 - SUPER_ADMIN "Make retailer" / "Remove retailer role" on Admin → Users (audited; refused for admins, open bookings or items on sale; old sessions end). Removing hides the shop as SUSPENDED, nothing deleted.
 - A retailer's shop is live as soon as the form is saved and the free trial starts; the approvals list stays only for shops from the old flow. Migration `0018` (`users.retailer_granted_at`, SUSPENDED).
 - 4 new tests (382 total); test accounts updated (9000000021 = retailer with no shop yet, 9000000022 = user to upgrade).
+
+## Go live by the SUPER_ADMIN; no header links on Home (owner decisions 2026-12-06)
+- A retailer's new shop is ready but not online until the SUPER_ADMIN switches Go live ON; the free trial starts then (not when the form is saved).
+- Go live ON/OFF any time (`POST /admin/retailers/{id}/go-live`, audited `shop_live_on` / `shop_live_off`); OFF hides the shop, nothing deleted.
+- Admin "Shop approvals" is now the "Go live" list with a Go live ON button; the shop page shows Go live ON/OFF with a switch; overview counts renamed.
+- Retailer texts (waiting banner, setup note, plan and products notes) say "waiting for Go live" in all 8 languages; the Home page header shows no links.
+- Tests updated (381 total): waiting shop hidden, no trial until Go live, ON/OFF/ON, SUPPORT refused, re-made retailer waits for Go live again.

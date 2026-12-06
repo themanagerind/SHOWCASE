@@ -68,10 +68,8 @@ def _slug_taken(db: Session, slug: str) -> bool:
 
 
 def create(db: Session, user: User, data: dict) -> Retailer:
-    """Only a person a SUPER_ADMIN made a retailer gets here, so the shop is live at once and the free trial
-    starts (owner decision 2026-12-06; before that a new shop waited for approval)."""
-    from app.services import subscription_service
-
+    """Only a person a SUPER_ADMIN made a retailer gets here. The shop is ready but not online (PENDING) until the
+    SUPER_ADMIN switches on Go live; the free trial starts then (owner decisions 2026-12-06)."""
     require_retailer_account(user)
     # SPEC: one phone number = one shop.
     if db.scalar(select(Retailer.id).where(Retailer.user_id == user.id)) is not None:
@@ -82,10 +80,8 @@ def create(db: Session, user: User, data: dict) -> Retailer:
     lat, lng = data.pop("lat"), data.pop("lng")
     data["city"] = normalize_city(data["city"])
     retailer = Retailer(user_id=user.id, slug=slug, location=to_point(lat, lng), **data)
-    retailer.approval_status, retailer.reviewed_at = ShopApproval.APPROVED, clock.now()
+    retailer.approval_status = ShopApproval.PENDING
     db.add(retailer)
-    db.flush()
-    subscription_service.start_trial_if_enabled(db, retailer)
     db.commit()
     db.refresh(user)
     return retailer
@@ -96,12 +92,12 @@ def require_approved(retailer: Retailer) -> None:
         raise Forbidden("Your shop is waiting for approval", code="shop_not_approved")
 
 
-def approve(db: Session, admin: AdminUser, retailer: Retailer) -> Retailer:
+def approve(db: Session, admin: AdminUser, retailer: Retailer, action: str = "shop_approved") -> Retailer:
     """Platform owner approves: the shop can go online, and the free trial (if enabled) starts now."""
     from app.services import subscription_service
 
     if retailer.approval_status == ShopApproval.APPROVED:
-        raise Conflict("This shop is already approved", code="already_approved")
+        raise Conflict("This shop is already live", code="already_approved")
     if retailer.approval_status == ShopApproval.SUSPENDED:  # brought back only with "Make retailer" on the user
         raise Conflict("This retailer was removed; make the user a retailer again", code="shop_suspended")
     old = retailer.approval_status.value
@@ -109,8 +105,25 @@ def approve(db: Session, admin: AdminUser, retailer: Retailer) -> Retailer:
     retailer.reviewed_at, retailer.reviewed_by_admin_id = clock.now(), admin.id
     if plan_service.get_live_subscription(db, retailer.id) is None:
         subscription_service.start_trial_if_enabled(db, retailer)
-    subscription_service.audit(db, admin, "shop_approved", retailer_id=retailer.id,
+    subscription_service.audit(db, admin, action, retailer_id=retailer.id,
                                old={"approval": old}, new={"approval": "APPROVED"})
+    db.commit()
+    return retailer
+
+
+def set_live(db: Session, admin: AdminUser, retailer: Retailer, live: bool) -> Retailer:
+    """Go live ON/OFF by the SUPER_ADMIN, any time (owner decisions 2026-12-06). ON puts the shop online and starts
+    the free trial the first time; OFF hides it (back to waiting for Go live), nothing is deleted."""
+    if live:
+        return approve(db, admin, retailer, action="shop_live_on")
+    if retailer.approval_status != ShopApproval.APPROVED:
+        raise Conflict("This shop is not live", code="not_live")
+    from app.services import subscription_service
+
+    retailer.approval_status = ShopApproval.PENDING
+    retailer.reviewed_at, retailer.reviewed_by_admin_id = clock.now(), admin.id
+    subscription_service.audit(db, admin, "shop_live_off", retailer_id=retailer.id,
+                               old={"approval": "APPROVED"}, new={"approval": "PENDING"})
     db.commit()
     return retailer
 

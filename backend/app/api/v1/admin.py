@@ -264,6 +264,17 @@ def reject_shop(retailer_id: uuid.UUID, body: RejectIn, admin: AdminUser = Depen
     return _approval_row(db, retailer_service.reject(db, admin, _retailer(db, retailer_id, admin), body.reason))
 
 
+class GoLiveIn(BaseModel):
+    live: bool
+
+
+@router.post("/retailers/{retailer_id}/go-live", response_model=ApprovalRow)
+def go_live(retailer_id: uuid.UUID, body: GoLiveIn, admin: AdminUser = Depends(super_admin),
+            db: Session = Depends(get_db)):
+    """Owner decision 2026-12-06: a shop is online only while the SUPER_ADMIN has Go live switched on."""
+    return _approval_row(db, retailer_service.set_live(db, admin, _retailer(db, retailer_id, admin), body.live))
+
+
 # --- overview reports and customers (owner request 2026-12-06; view only) -----------------------------------------
 
 class CustomerRowOut(BaseModel):
