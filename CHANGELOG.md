@@ -241,3 +241,10 @@
 - The watermark and the home logo share one helper (`lib/brand.ts`), so both follow the Settings choice.
 - No backend change; 375 tests pass, typecheck, lint and build clean.
 - Checked in the browser at 360 px and 1280 px: the card and buttons are centred.
+
+## Local test accounts for every role + fixed OTP (owner request 2026-12-06)
+- New `scripts/seed_roles.py` (refuses prod; safe to run again) creates the demo shops and one account per role: SUPER_ADMIN, SUPPORT, two customers (₹500 points + favourite + consent / none), approved BASIC/PRO/PREMIUM shops, a pending and a rejected shop.
+- It prints the list of numbers with the right login page, five spare numbers for new signups, and the `TEST_PHONES` line for `.env`.
+- With `SMS_PROVIDER=test` and `TEST_OTP_CODE=123456`, every listed number logs in with 123456 on a local `ENV=dev` (existing test-login mode; production still refuses it).
+- `scripts/seed_demo.py` now exposes `seed(db)` so both scripts share it; README, `.env.example` and SPEC §12 explain the setup.
+- 1 new test (376 total) checks each seeded account's role, wallet, favourite, approval state and the admin approvals list.

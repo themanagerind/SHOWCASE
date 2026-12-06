@@ -67,6 +67,15 @@ npm run typecheck && npm run build
 
 Demo data for local testing: `cd backend && .venv/bin/python -m scripts.seed_demo`, then open http://localhost:3000/sharma-electronics?src=qr (dev OTPs are printed in the API log).
 
+Test accounts for every role (admin, support, customers, approved / pending / rejected shops) and a fixed OTP:
+
+```bash
+docker compose exec api python -m scripts.seed_roles   # prints the numbers and the TEST_PHONES line
+```
+
+Put `SMS_PROVIDER=test`, the printed `TEST_PHONES=[...]` and `TEST_OTP_CODE=123456` in `.env`, then
+`docker compose up -d` again. Those numbers log in with 123456; other numbers are refused while this is on.
+
 ## Admin access
 
 ```bash

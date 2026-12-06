@@ -420,6 +420,7 @@ Write automated tests (pytest) for all business rules in the service layer. Do n
   - THE-MANAGER: the mock server runs next to the app. Razorpay: the free Test Mode keys (no real money).
   - Every page shows a "TEST MODE" strip. Staging keeps the production rules for secrets, database password and CORS.
   - Production (`ENV=prod`) refuses the test login settings and the mock THE-MANAGER key.
+- **Local test accounts (owner request 2026-12-06)**: `python -m scripts.seed_roles` (dev/staging only) creates the demo shops and one account per role: SUPER_ADMIN, SUPPORT, customers with and without points/consent, retailers approved (BASIC/PRO/PREMIUM), pending and rejected, plus spare numbers for new signups; it prints the list and the `TEST_PHONES` value. With `SMS_PROVIDER=test` and `TEST_OTP_CODE` in `.env`, these numbers log in with the fixed code on a local `ENV=dev` too.
 
 ## 13. Working Rules for Claude Code (read every session)
 

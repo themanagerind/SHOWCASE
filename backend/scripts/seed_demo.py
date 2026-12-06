@@ -27,32 +27,36 @@ def main() -> None:
     if get_settings().env == "prod":
         raise SystemExit("refusing to seed demo data in prod")
     with SessionLocal() as db:
-        if db.scalar(select(Retailer).where(Retailer.slug == "sharma-electronics")):
-            print("demo shop already exists")
-            return
-        # Shops belong to separate RETAILER accounts (log in at /retailer/login); the same number also gets a
-        # customer account for shopping. Demo shops are already approved by the platform owner.
-        customer = User(phone="+919876543210", name="Ramesh Sharma")
-        user = User(phone="+919876543210", name="Ramesh Sharma", account_type=AccountType.RETAILER)
-        db.add_all([customer, user])
-        db.flush()
-        db.add(Customer(user_id=customer.id))
-        shop = Retailer(
-            user_id=user.id, approval_status=ShopApproval.APPROVED, slug="sharma-electronics", shop_name="शर्मा इलेक्ट्रॉनिक्स", category="Electronics",
-            description="टीवी, पंखे, मिक्सर और हर तरह का इलेक्ट्रॉनिक सामान — भरोसे के साथ 25 साल से।",
-            address_line="12, एम.जी. रोड, राजवाड़ा के पास", city="indore", state="Madhya Pradesh", pincode="452001",
-            location=to_point(22.7196, 75.8577), timings={"mon": [["10:00", "20:00"]], "sun": [["11:00", "14:00"]]},
-            phone="+919876543210", whatsapp_number="+919876543210",
-        )
-        db.add(shop)
-        db.flush()
-        _paid_subscription(db, shop, "BASIC")
-        for name, price, mrp, discount in PRODUCTS:
-            db.add(Product(retailer_id=shop.id, name=name, price_paise=price, mrp_paise=mrp,
-                           wallet_discount_paise=discount, stock_qty=5, activated_at=func.now()))
-        _extra_shops(db)
-        db.commit()
-        print("seeded /sharma-electronics + nearby demo shops")
+        print("seeded /sharma-electronics + nearby demo shops" if seed(db) else "demo shop already exists")
+
+
+def seed(db) -> bool:
+    """Creates the demo shops once; returns False when they already exist. Commits."""
+    if db.scalar(select(Retailer).where(Retailer.slug == "sharma-electronics")):
+        return False
+    # Shops belong to separate RETAILER accounts (log in at /retailer/login); the same number also gets a
+    # customer account for shopping. Demo shops are already approved by the platform owner.
+    customer = User(phone="+919876543210", name="Ramesh Sharma")
+    user = User(phone="+919876543210", name="Ramesh Sharma", account_type=AccountType.RETAILER)
+    db.add_all([customer, user])
+    db.flush()
+    db.add(Customer(user_id=customer.id))
+    shop = Retailer(
+        user_id=user.id, approval_status=ShopApproval.APPROVED, slug="sharma-electronics", shop_name="शर्मा इलेक्ट्रॉनिक्स", category="Electronics",
+        description="टीवी, पंखे, मिक्सर और हर तरह का इलेक्ट्रॉनिक सामान — भरोसे के साथ 25 साल से।",
+        address_line="12, एम.जी. रोड, राजवाड़ा के पास", city="indore", state="Madhya Pradesh", pincode="452001",
+        location=to_point(22.7196, 75.8577), timings={"mon": [["10:00", "20:00"]], "sun": [["11:00", "14:00"]]},
+        phone="+919876543210", whatsapp_number="+919876543210",
+    )
+    db.add(shop)
+    db.flush()
+    _paid_subscription(db, shop, "BASIC")
+    for name, price, mrp, discount in PRODUCTS:
+        db.add(Product(retailer_id=shop.id, name=name, price_paise=price, mrp_paise=mrp,
+                       wallet_discount_paise=discount, stock_qty=5, activated_at=func.now()))
+    _extra_shops(db)
+    db.commit()
+    return True
 
 
 # (slug, name, category, plan, pincode, lat, lng, rating) around Rajwada, Indore
