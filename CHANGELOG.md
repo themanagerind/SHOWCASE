@@ -269,3 +269,10 @@
 - Admin "Shop approvals" is now the "Go live" list with a Go live ON button; the shop page shows Go live ON/OFF with a switch; overview counts renamed.
 - Retailer texts (waiting banner, setup note, plan and products notes) say "waiting for Go live" in all 8 languages; the Home page header shows no links.
 - Tests updated (381 total): waiting shop hidden, no trial until Go live, ON/OFF/ON, SUPPORT refused, re-made retailer waits for Go live again.
+
+## Home: logo on the page colour (owner request 2026-12-06)
+- The white card behind the home logo is gone; the logo (transparent PNG) now sits directly on the page background.
+- Login / Sign up buttons and the "just looking" link are unchanged and stay centred.
+- CSS only (`.home-hero`); no other page uses it.
+- Checked in the browser at 360 px and 1280 px.
+- No backend change; tests unchanged (381).
