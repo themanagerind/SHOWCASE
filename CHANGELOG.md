@@ -276,3 +276,10 @@
 - CSS only (`.home-hero`); no other page uses it.
 - Checked in the browser at 360 px and 1280 px.
 - No backend change; tests unchanged (381).
+
+## Home: tagline in capital letters (owner request 2026-12-06)
+- The line under the home logo ("Your favourite local shops, online") now shows in CAPITAL LETTERS.
+- Done with CSS (`text-transform: uppercase` on `.home-hero .muted`), so every language keeps its own text.
+- Scripts without capital letters (Hindi, Bengali, etc.) look the same as before.
+- Checked in the browser at 360 px.
+- No backend change; tests unchanged (381).
