@@ -109,3 +109,15 @@ def test_booking_refuses_a_discount_the_customer_did_not_see(client, login, db, 
     assert client.get("/api/v1/wallet/me", headers=auth(cust_t)).json()["balance_paise"] == 5000
     r = client.post("/api/v1/bookings", json={"product_id": pid, "expected_discount_paise": 3000}, headers=auth(cust_t))
     assert r.status_code == 201
+
+
+def test_booking_endpoint_rate_limited_per_user(client, login, db, frozen):
+    """Audit P3-02: 30 booking attempts per hour per account, even if they all fail."""
+    import uuid
+
+    t = login("9123456780")["access_token"]
+    h = {"Authorization": f"Bearer {t}"}
+    client.put("/api/v1/customers/me", json={"name": "Asha", "consent": True}, headers=h)
+    codes = [client.post("/api/v1/bookings", json={"product_id": str(uuid.uuid4())}, headers=h).status_code
+             for _ in range(31)]
+    assert codes[:30] == [404] * 30 and codes[30] == 429

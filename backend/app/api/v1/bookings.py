@@ -99,7 +99,9 @@ def _discount_out(db: Session, r: ShopDiscountRequest, for_retailer: bool) -> Di
 # ---- customer -------------------------------------------------------------------------------------
 
 @router.post("/bookings", response_model=BookingOut, status_code=201)
-def reserve(body: BookingIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def reserve(body: BookingIn, user: User = Depends(get_current_user), db: Session = Depends(get_db),
+            redis: Redis = Depends(get_redis)):
+    rate_limit.hit(redis, "booking_create", str(user.id), 30, 3600)  # audit P3-02: on top of the 2/5/20 rules
     customer = customer_service.get_customer(db, user)
     return _booking_out(db, booking_service.reserve(db, customer, body.product_id, body.expected_discount_paise), False)
 

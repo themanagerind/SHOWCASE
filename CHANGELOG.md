@@ -339,3 +339,10 @@
 - Bookings made while the shop was live can still be confirmed ("I bought it") or cancelled.
 - SPEC §4.4 updated.
 - 4 new pytest (PENDING, REJECTED, SUSPENDED shop with an active plan; confirm after Go live OFF).
+
+## Audit fix P3-02 — booking limits per customer (owner OK 2026-12-06)
+- A customer can hold at most 2 open bookings of one product and 5 open bookings in one shop.
+- At most 20 bookings in any 24 hours; the booking endpoint also allows 30 attempts per hour per account.
+- Counts run under the customer's wallet row lock, so fast double taps cannot slip past the limit.
+- Clear messages in 8 languages; SPEC §4.4 updated.
+- 5 new pytest (product, shop, expired-not-open, 24-hour limit, HTTP 429).

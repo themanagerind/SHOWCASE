@@ -41,5 +41,9 @@ export function bookingErrorKey(e: unknown): MessageKey {
     purchase_not_found: "genericError",
     subscription_required: "r_errPlan",
     offer_closed: "rw_closed",
+    booking_limit_product: "b_limitProduct",
+    booking_limit_shop: "b_limitShop",
+    booking_limit_day: "b_limitDay",
+    rate_limited: "e_rateLimited",
   } as Record<string, MessageKey>)[e.code] ?? "genericError");
 }

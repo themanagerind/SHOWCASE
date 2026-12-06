@@ -298,3 +298,58 @@ def test_booking_made_while_live_can_still_be_confirmed_after_go_live_off(db, se
     shop.approval_status = ShopApproval.PENDING
     db.flush()
     assert bs.confirm_purchase(db, c, b.id).status == BookingStatus.PURCHASED
+
+
+# ---- audit P3-02: per-customer booking limits (owner OK 2026-12-06: 2 per product, 5 per shop, 20 per day) ----
+
+def test_third_open_booking_of_same_product_refused_until_one_closes(db, frozen):
+    shop, c = make_shop(db), make_customer(db)
+    p = make_product(db, shop, discount=100, stock=10)
+    fund(db, c, 10000)
+    b1 = bs.reserve(db, c, p.id)
+    bs.reserve(db, c, p.id)
+    with pytest.raises(DomainError) as e:
+        bs.reserve(db, c, p.id)
+    assert e.value.code == "booking_limit_product"
+    assert cbal(db, c) == 9800 and db.get(Product, p.id).stock_qty == 8  # refused: nothing taken
+    bs.confirm_purchase(db, c, b1.id)  # no longer open
+    bs.reserve(db, c, p.id)
+    other = make_customer(db)
+    fund(db, other, 1000)
+    bs.reserve(db, other, p.id)  # the limit is per customer
+
+
+def test_sixth_open_booking_in_one_shop_refused(db, frozen):
+    shop, c = make_shop(db), make_customer(db)
+    fund(db, c, 10000)
+    for _ in range(5):
+        bs.reserve(db, c, make_product(db, shop, discount=100).id)
+    with pytest.raises(DomainError) as e:
+        bs.reserve(db, c, make_product(db, shop, discount=100).id)
+    assert e.value.code == "booking_limit_shop"
+    bs.reserve(db, c, make_product(db, make_shop(db), discount=100).id)  # another shop is fine
+
+
+def test_expired_booking_is_not_open(db, frozen):
+    shop, c = make_shop(db), make_customer(db)
+    p = make_product(db, shop, discount=100, stock=10)
+    fund(db, c, 10000)
+    bs.reserve(db, c, p.id)
+    bs.reserve(db, c, p.id)
+    frozen.tick(timedelta(hours=24))  # still RESERVED until the forfeit job runs, but past expiry
+    bs.reserve(db, c, p.id)
+
+
+def test_twenty_first_booking_in_24_hours_refused_even_if_closed(db, frozen):
+    c = make_customer(db)
+    fund(db, c, 100000)
+    for _ in range(4):
+        shop = make_shop(db)
+        for _ in range(5):
+            b = bs.reserve(db, c, make_product(db, shop, discount=100).id)
+            bs.confirm_purchase(db, c, b.id)
+    with pytest.raises(DomainError) as e:
+        bs.reserve(db, c, make_product(db, make_shop(db), discount=100).id)
+    assert e.value.code == "booking_limit_day"
+    frozen.tick(timedelta(hours=24))
+    bs.reserve(db, c, make_product(db, make_shop(db), discount=100).id)

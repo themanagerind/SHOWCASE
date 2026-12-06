@@ -11,7 +11,7 @@ import secrets
 import uuid
 from datetime import datetime, timedelta
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -31,6 +31,11 @@ from app.models.enums import (
 from app.services import analytics_service, plan_service, product_service, retailer_service, wallet_service
 
 BOOKING_VALIDITY = timedelta(hours=24)
+# Anti-abuse limits per customer (owner OK 2026-12-06, audit P3-02): bookings hold stock, so one person must not
+# be able to empty a shop. "Open" = RESERVED and not yet expired; "per day" = made in the last 24 hours.
+MAX_OPEN_PER_PRODUCT = 2
+MAX_OPEN_PER_SHOP = 5
+MAX_PER_DAY = 20
 DISCOUNT_REQUEST_VALIDITY = timedelta(minutes=30)
 _ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # no 0/O/1/I confusion when read aloud at the counter
 
@@ -79,7 +84,8 @@ def reserve(db: Session, customer: Customer, product_id: uuid.UUID, expected_dis
     if expected_discount_paise is not None and expected_discount_paise != discount:
         # The page showed an older discount (cache): never take more (or other) points than the customer agreed to.
         raise Conflict("The discount for this product has changed. Please check and try again.", code="discount_changed")
-    wallet = _customer_wallet(db, customer.id)
+    wallet = _customer_wallet(db, customer.id)  # row lock: parallel taps of one customer are counted one by one
+    _check_booking_limits(db, customer, retailer.id, product.id, now)
     if wallet.balance_paise < discount:
         raise DomainError("Not enough points in your wallet", code="insufficient_points")
     booking = Booking(
@@ -98,6 +104,20 @@ def reserve(db: Session, customer: Customer, product_id: uuid.UUID, expected_dis
             f"booking:{booking.id}:reserved")
     db.commit()
     return booking
+
+
+def _check_booking_limits(db: Session, customer: Customer, retailer_id, product_id, now: datetime) -> None:
+    # A booking made in the last 24h is exactly one whose expires_at is still in the future (validity = 24h).
+    mine = select(func.count()).select_from(Booking).where(Booking.customer_id == customer.id,
+                                                           Booking.expires_at > now)
+    open_ = mine.where(Booking.status == BookingStatus.RESERVED)
+    if db.scalar(open_.where(Booking.product_id == product_id)) >= MAX_OPEN_PER_PRODUCT:
+        raise DomainError("You already have the most open bookings allowed for this product",
+                          code="booking_limit_product")
+    if db.scalar(open_.where(Booking.retailer_id == retailer_id)) >= MAX_OPEN_PER_SHOP:
+        raise DomainError("You already have the most open bookings allowed in this shop", code="booking_limit_shop")
+    if db.scalar(mine) >= MAX_PER_DAY:
+        raise DomainError("You have made the most bookings allowed for today", code="booking_limit_day")
 
 
 def _lock_booking(db: Session, booking_id: uuid.UUID) -> Booking | None:

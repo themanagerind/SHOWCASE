@@ -111,6 +111,7 @@ Revenue model: SUBSCRIPTION ONLY. No commission. There is NO free plan.
 - A reservation holds 1 unit of stock (per quantity booked); stock is released on FORFEITED or CANCELLED_BY_RETAILER, and consumed on PURCHASED. No stock → cannot reserve.
 - The platform never handles the shop payment.
 - One booking = 1 unit. A customer may hold **multiple bookings, including several of the same product** (owner decision 2026-10-18); each booking deducts its own points and holds its own unit of stock.
+- **Booking limits per customer** (owner OK 2026-12-06, audit P3-02): at most **2 open bookings of one product**, **5 open bookings in one shop**, and **20 bookings in any 24 hours** (all statuses). "Open" = RESERVED and not yet past `expires_at`. Codes `booking_limit_product` / `booking_limit_shop` / `booking_limit_day`; nothing is deducted when refused. The booking endpoint also allows only 30 attempts per hour per account (429).
 - **In-shop purchase without a prior booking** uses the same flow: at the counter the customer taps "Use wallet discount" (creates the booking) and then "I bought it" (owner decision 2026-10-18).
 - The forfeit job runs every 5 minutes.
 - Only an online shop (Go live ON = APPROVED, not deleted) with a live plan takes new bookings or discount requests (§4.4a); Go live OFF / suspended → `shop_not_live` / `shop_not_approved`. Bookings already made can still be confirmed or cancelled (audit P3-01, 2026-12-06).
