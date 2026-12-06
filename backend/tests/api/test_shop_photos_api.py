@@ -96,3 +96,29 @@ def test_cannot_use_another_shops_photo(client, login, db):
     # Links that only look like ours are refused by the schema.
     bad = "/api/v1/retailers/media/../../x.jpg"
     assert client.patch(ME, json={"photos": [bad]}, headers=auth(mine)).status_code == 422
+
+
+def test_unused_uploads_are_deleted_after_a_day(client, login, db, frozen):
+    """Audit P7-01: uploads never used by the shop or a product do not pile up; used ones and fresh ones stay."""
+    from datetime import timedelta
+
+    from sqlalchemy import update
+
+    from app.core import clock
+    from app.services import shop_photo_service
+
+    token, _ = create_shop(client, login, db=db, plan="PRO")
+    shop_pic, product_pic, hidden_pic, unused, fresh = urls(client, token, 5)
+    assert client.patch(ME, json={"photos": [shop_pic]}, headers=auth(token)).status_code == 200
+    client.post(f"{ME}/products", json=product_data(1, photos=[product_pic]), headers=auth(token))
+    hidden = client.post(f"{ME}/products", json=product_data(2, photos=[hidden_pic]), headers=auth(token)).json()
+    client.patch(f"{ME}/products/{hidden['id']}", json={"is_active": False}, headers=auth(token))
+    pid = lambda u: uuid.UUID(u.rsplit("/", 1)[1][:-4])  # noqa: E731
+    old = [pid(u) for u in (shop_pic, product_pic, hidden_pic, unused)]
+    db.execute(update(ShopPhoto).where(ShopPhoto.id.in_(old)).values(created_at=clock.now() - timedelta(days=2)))
+    db.execute(update(ShopPhoto).where(ShopPhoto.id == pid(fresh)).values(created_at=clock.now()))
+    db.commit()
+    assert shop_photo_service.delete_orphans(db) == 1
+    left = set(db.scalars(select(ShopPhoto.id)))
+    assert pid(unused) not in left and {*old[:3], pid(fresh)} <= left
+    assert client.get(unused).status_code == 404 and client.get(shop_pic).status_code == 200

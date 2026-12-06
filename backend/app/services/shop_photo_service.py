@@ -5,12 +5,14 @@ GPS, phone model) with the same code as marketplace photos. A shop or product ma
 that same shop, and at most the plan's `max_photos`.
 """
 import uuid
+from datetime import timedelta
 
-from sqlalchemy import select
+from sqlalchemy import String, cast, delete, exists, literal, select
 from sqlalchemy.orm import Session
 
+from app.core import clock
 from app.core.errors import DomainError, NotFound
-from app.models import Retailer, ShopPhoto
+from app.models import Product, Retailer, ShopPhoto
 from app.services import plan_service
 from app.services.market_service import process_photo
 
@@ -62,3 +64,19 @@ def check_photos(db: Session, retailer: Retailer | None, photos: list[str] | Non
 def visible(photos: list[str], max_photos: int | None) -> list[str]:
     """After a plan downgrade, customers see only the first max_photos (nothing is deleted)."""
     return photos[:max_photos] if max_photos is not None else photos
+
+
+ORPHAN_AFTER = timedelta(days=1)
+
+
+def delete_orphans(db: Session) -> int:
+    """Daily job (audit P7-01): an upload used by neither its shop nor any of that shop's products (hidden and
+    removed products included, so nothing that may come back loses its photo) is deleted once it is a day old."""
+    url = literal(URL_PREFIX) + cast(ShopPhoto.id, String) + literal(".jpg")
+    used_by_shop = exists().where(Retailer.id == ShopPhoto.retailer_id, Retailer.photos.has_key(url))
+    used_by_product = exists().where(Product.retailer_id == ShopPhoto.retailer_id, Product.photos.has_key(url))
+    n = db.execute(delete(ShopPhoto).where(ShopPhoto.created_at < clock.now() - ORPHAN_AFTER,
+                                           ~used_by_shop, ~used_by_product)
+                   .execution_options(synchronize_session=False)).rowcount
+    db.commit()
+    return n

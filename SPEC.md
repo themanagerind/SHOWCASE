@@ -51,6 +51,7 @@ Revenue model: SUBSCRIPTION ONLY. No commission. There is NO free plan.
 - **Photo limit per plan** (`max_photos`, per product and for the shop): BASIC 2, PRO 4, PREMIUM 8. The SUPER_ADMIN can change it (1–10) on Admin → Plans. A shop with no live plan (waiting for Go live, or expired) uses the BASIC limit.
 - After a plan downgrade or a lower limit nothing is deleted: customers see only the first `max_photos` photos; the retailer still sees all and must remove extras before saving more.
 - A shop or product may use only photos uploaded by that same shop; the first photo is the main photo. Upload is limited to 60 per hour per shop. Older https photo links keep working.
+- Unused uploads (audit P7-01): a daily job (03:55 UTC) deletes an upload that is at least a day old and used neither by the shop nor by any of its products (hidden and removed products count as using it).
 
 ### 4.2 Customer Onboarding via Retailer Link
 

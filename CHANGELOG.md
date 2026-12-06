@@ -374,3 +374,10 @@
 - Revoked tokens that have not expired yet are kept, so stolen-token reuse is still caught.
 - 1 new pytest (kept at 23h, deleted after 24h, live device keeps working).
 - SPEC §8 updated.
+
+## Audit fix P7-01 — unused shop photos are cleaned up
+- Photos a retailer uploaded but never saved on the shop or a product used to stay in the database forever.
+- A daily job (03:55 UTC) now deletes such uploads once they are a day old.
+- Photos on hidden or removed products are kept, so a product that comes back still has its photo.
+- 1 new pytest (shop, product, hidden-product and fresh uploads stay; only the unused old one goes).
+- SPEC §4.2a updated.
