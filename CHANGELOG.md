@@ -430,3 +430,10 @@
 - `scripts/grant_app_role.py` creates or refreshes this login on every `docker compose up`. New `.env` lines: `APP_DB_USER`, `APP_DB_PASSWORD`.
 - Checked on the QA data: health, discovery, login, wallet, shop page, favourites add/remove all work with the limited login.
 - 6 new pytest (rows yes; DDL, TRUNCATE, file read, role creation, ledger change all refused); SPEC §8 updated.
+
+## Audit fix P12-01 — automatic daily backups
+- New `backup` service in docker-compose: one database backup a day, plus one right after it starts.
+- Each backup is checked before it counts; backups older than 14 days are deleted; `LAST_OK` shows the last good one.
+- `BACKUP_HOST_DIR` can point at a OneDrive / Google Drive folder, so a copy is also kept off the computer.
+- Backup files can never be committed (`.gitignore`). Simple restore and monthly drill steps are in `docs/BACKUP_RESTORE.md`.
+- Tested on QA: backup ok, failed run leaves no half file, old files deleted, restore gave identical counts. 1 new pytest; SPEC §8 updated.

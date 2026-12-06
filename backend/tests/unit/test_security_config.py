@@ -163,3 +163,19 @@ def test_internal_addresses_are_not_rate_limited():
 
     assert _internal("172.18.0.5") and _internal("127.0.0.1") and _internal("10.0.0.2") and _internal("::1")
     assert not _internal("49.36.10.20") and not _internal("testclient")
+
+
+def test_compose_has_daily_checked_backups_that_git_ignores():
+    """Audit P12-01: a backup service runs ops/backup.sh; backup files (personal data) can never be committed."""
+    import subprocess
+    from pathlib import Path
+
+    import yaml
+
+    root = Path(__file__).resolve().parents[3]
+    svc = yaml.safe_load((root / "docker-compose.yml").read_text())["services"]["backup"]
+    assert svc["restart"] == "unless-stopped" and "/backup.sh" in " ".join(svc["entrypoint"])
+    script = (root / "ops" / "backup.sh").read_text()
+    assert "pg_restore --list" in script and "-mtime" in script and "LAST_OK" in script
+    ignored = subprocess.run(["git", "check-ignore", "-q", "backups/showcase-1.dump"], cwd=root)
+    assert ignored.returncode == 0

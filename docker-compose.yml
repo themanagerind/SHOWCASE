@@ -85,5 +85,24 @@ services:
     command: celery -A app.workers.celery_app beat -l info
     depends_on: [redis]
 
+  # Audit P12-01: daily database backup, checked after writing, 14 days kept (ops/backup.sh, docs/BACKUP_RESTORE.md).
+  # BACKUP_HOST_DIR = a folder on this computer; point it at a OneDrive / Google Drive synced folder (or copy it
+  # off the server daily) so a copy also lives somewhere else. Backups contain personal data: keep that folder private.
+  backup:
+    image: postgis/postgis:16-3.4
+    restart: unless-stopped
+    entrypoint: ["sh", "/backup.sh"]
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+    volumes:
+      - ${BACKUP_HOST_DIR:-./backups}:/backups
+      - ./ops/backup.sh:/backup.sh:ro
+    depends_on:
+      db: {condition: service_healthy}
+
 volumes:
   pgdata:

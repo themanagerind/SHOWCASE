@@ -34,3 +34,7 @@ media/
 
 # Local Redis dumps
 dump.rdb
+
+# Database backups contain personal data (audit P12-01): never commit them
+backups/
+*.dump
