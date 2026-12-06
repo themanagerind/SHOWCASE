@@ -297,3 +297,10 @@
 - The site description (browser / search preview) uses the new line too.
 - Checked in the browser at 360 px.
 - No backend change; tests unchanged (381).
+
+## Header without the "SHOWCASE" text (owner request 2026-12-06)
+- The "SHOWCASE" text link on the left of the header is removed on every page; the logo already carries the name.
+- Header links and the language choice now sit on the right.
+- The page title in the browser tab still says SHOWCASE.
+- Checked in the browser at 360 px (home and nearby shops).
+- No backend change; tests unchanged (381).

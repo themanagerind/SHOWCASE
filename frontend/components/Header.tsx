@@ -34,7 +34,7 @@ export default function Header() {
 
   return (
     <header className="header">
-      <Link href="/" className="brand">{t("appName")}</Link>
+      {/* No "SHOWCASE" text in the header: the logo carries the name (owner request 2026-12-06). */}
       <nav>
         {/* The home page has its own Login / Sign up buttons: no links here (owner request 2026-12-06). */}
         {pathname === "/" ? null : <>
