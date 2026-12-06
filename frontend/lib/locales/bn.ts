@@ -2,7 +2,7 @@ import type { Messages } from "./en";
 
 const bn: Messages = {
   appName: "SHOWCASE",
-  tagline: "আপনার প্রিয় স্থানীয় দোকান, এখন অনলাইনে",
+  tagline: "অফলাইনের মতো ভরসা, অনলাইনের মতো গতি",
   login: "লগইন",
   logout: "লগআউট",
   phoneLabel: "মোবাইল নম্বর",

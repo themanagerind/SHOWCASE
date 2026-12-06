@@ -2,7 +2,7 @@ import type { Messages } from "./en";
 
 const te: Messages = {
   appName: "SHOWCASE",
-  tagline: "మీకు ఇష్టమైన స్థానిక దుకాణాలు, ఇప్పుడు ఆన్‌లైన్‌లో",
+  tagline: "ఆఫ్‌లైన్ లాంటి నమ్మకం, ఆన్‌లైన్ లాంటి వేగం",
   login: "లాగిన్",
   logout: "లాగౌట్",
   phoneLabel: "మొబైల్ నంబర్",

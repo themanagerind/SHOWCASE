@@ -290,3 +290,10 @@
 - CSS only (`.home-hero .muted`); no other page changes.
 - Checked in the browser at 360 px.
 - No backend change; tests unchanged (381).
+
+## New tagline: "Trust like offline, speed like online" (owner request 2026-12-06)
+- The home line under the logo is now "TRUST LIKE OFFLINE, SPEED LIKE ONLINE" (was "Your favourite local shops, online").
+- Translated in all 8 languages (`tagline` key); still bold navy and in capitals where the script has them.
+- The site description (browser / search preview) uses the new line too.
+- Checked in the browser at 360 px.
+- No backend change; tests unchanged (381).

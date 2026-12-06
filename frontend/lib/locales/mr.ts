@@ -2,7 +2,7 @@ import type { Messages } from "./en";
 
 const mr: Messages = {
   appName: "SHOWCASE",
-  tagline: "तुमची आवडती स्थानिक दुकाने, आता ऑनलाइन",
+  tagline: "ऑफलाइनसारखा विश्वास, ऑनलाइनसारखा वेग",
   login: "लॉगिन",
   logout: "लॉगआउट",
   phoneLabel: "मोबाइल नंबर",

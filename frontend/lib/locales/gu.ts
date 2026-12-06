@@ -2,7 +2,7 @@ import type { Messages } from "./en";
 
 const gu: Messages = {
   appName: "SHOWCASE",
-  tagline: "તમારી મનપસંદ સ્થાનિક દુકાનો, હવે ઓનલાઇન",
+  tagline: "ઓફલાઇન જેવો ભરોસો, ઓનલાઇન જેવી ઝડપ",
   login: "લૉગિન",
   logout: "લૉગઆઉટ",
   phoneLabel: "મોબાઇલ નંબર",

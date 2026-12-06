@@ -1,7 +1,7 @@
 // English is the default UI language (SPEC §8). Every other locale must have exactly these keys.
 const en = {
   appName: "SHOWCASE",
-  tagline: "Your favourite local shops, online",
+  tagline: "Trust like offline, speed like online",
   login: "Login",
   logout: "Logout",
   phoneLabel: "Mobile number",

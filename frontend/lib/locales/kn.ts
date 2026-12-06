@@ -2,7 +2,7 @@ import type { Messages } from "./en";
 
 const kn: Messages = {
   appName: "SHOWCASE",
-  tagline: "ನಿಮ್ಮ ನೆಚ್ಚಿನ ಸ್ಥಳೀಯ ಅಂಗಡಿಗಳು, ಈಗ ಆನ್‌ಲೈನ್‌ನಲ್ಲಿ",
+  tagline: "ಆಫ್‌ಲೈನ್‌ನಂತೆ ನಂಬಿಕೆ, ಆನ್‌ಲೈನ್‌ನಂತೆ ವೇಗ",
   login: "ಲಾಗಿನ್",
   logout: "ಲಾಗ್ಔಟ್",
   phoneLabel: "ಮೊಬೈಲ್ ಸಂಖ್ಯೆ",

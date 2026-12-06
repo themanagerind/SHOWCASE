@@ -3,7 +3,7 @@ import type { Messages } from "./en";
 // Odia (ଓଡ଼ିଆ)
 const or: Messages = {
   appName: "SHOWCASE",
-  tagline: "ଆପଣଙ୍କ ପ୍ରିୟ ସ୍ଥାନୀୟ ଦୋକାନ, ଏବେ ଅନଲାଇନରେ",
+  tagline: "ଅଫଲାଇନ୍ ପରି ଭରସା, ଅନଲାଇନ୍ ପରି ଗତି",
   login: "ଲଗଇନ୍",
   logout: "ଲଗଆଉଟ୍",
   phoneLabel: "ମୋବାଇଲ୍ ନମ୍ବର",
