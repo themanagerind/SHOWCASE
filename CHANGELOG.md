@@ -479,3 +479,10 @@
 - Uses the existing `/app-info` test-mode flag, so nothing extra to set up.
 - New string in 8 languages; SPEC §3 updated.
 - Checked in Chromium: logged-in user stays on home, the button opens the dashboard; full pytest run before commit.
+
+## "Shops near you" needs location (owner decision 2026-12-07)
+- If the browser location is blocked or unavailable, "Shops near you" shows "Location is needed" (how to allow it + Try again) and no list.
+- The pincode/city list on that page is gone; while the browser popup is unanswered the page waits.
+- Not blocked: shop link/QR, favourites, bookings, wallet, profile, marketplace, shop setup. Only the browser's own popup is used.
+- New strings in 8 languages; SPEC §4.8 updated; API unchanged (pincode fallback stays for other callers).
+- Checked in Chromium: allowed → shops; denied → blocked, 0 API calls; allow + Try again → shops; other pages open.

@@ -41,6 +41,7 @@ export default function DiscoverPage() {
   const [productsFailed, setProductsFailed] = useState(false);
   const [retryKey, setRetryKey] = useState(0);
   const [favBusy, setFavBusy] = useState<string | null>(null);
+  const [locBusy, setLocBusy] = useState(false);
 
   useEffect(() => {
     if (isLoggedIn()) {
@@ -48,25 +49,15 @@ export default function DiscoverPage() {
       // My favourite shops come first; only shops that are open on Showcase right now (SPEC 4.8).
       api<Favourite[]>("/customers/me/favourites").then((f) => setFavourites(f.filter((x) => x.available))).catch(() => {});
     }
-    // An unanswered location prompt never resolves: after 4 s show shops by pincode/city, then switch to the
-    // position if it arrives later (deep audit B3).
-    const fallback = setTimeout(() => setCoords((c) => (c === undefined ? null : c)), 4000);
-    getPosition().then((p) => { clearTimeout(fallback); setCoords((c) => p ?? (c === undefined ? null : c)); });
-    return () => clearTimeout(fallback);
+    // Owner decision 2026-12-07: shops near you need the location; without it the page stops (no pincode list).
+    // An unanswered prompt keeps "waiting" (the getPosition timeout counts only after the person answers).
+    getPosition().then(setCoords);
   }, []);
 
   const load = useCallback(async (offset: number) => {
     const qs = new URLSearchParams({ radius_km: String(radius), limit: String(PAGE), offset: String(offset) });
     if (coords) { qs.set("lat", String(coords.lat)); qs.set("lng", String(coords.lng)); }
     if (shopQuery.trim()) qs.set("q", shopQuery.trim());
-    if (!coords && !isLoggedIn()) {
-      // Logged out without location: the server can only answer 400 location_required, so don't ask (QA).
-      setItems([]);
-      setUsedLocation(false);
-      setHasMore(false);
-      setError(t("needLocation"));
-      return;
-    }
     try {
       const r = await api<Discovery>(`/discovery/shops?${qs}`);
       setError(null);
@@ -80,13 +71,13 @@ export default function DiscoverPage() {
   }, [coords, radius, shopQuery, t]);
 
   useEffect(() => {
-    if (coords === undefined) return;
+    if (!coords) return;
     const id = setTimeout(() => load(0), shopQuery ? 300 : 0);
     return () => clearTimeout(id);
   }, [coords, radius, shopQuery, load]);
 
   useEffect(() => {
-    if (tab !== "products" || coords === undefined) return;
+    if (tab !== "products" || !coords) return;
     if (term.trim().length < 2) {
       setProducts(null);
       return;
@@ -118,6 +109,28 @@ export default function DiscoverPage() {
     } finally {
       setFavBusy(null);
     }
+  }
+
+  if (!coords) {
+    return (
+      <main className="stack">
+        <h1>{t("discover")}</h1>
+        {coords === undefined ? (
+          <div className="card stack" role="status">📍 {t("loc_wait")}</div>
+        ) : (
+          <div className="card stack" role="alert">
+            <h2>📍 {t("loc_needTitle")}</h2>
+            <p>{t("loc_needHelp")}</p>
+            <button className="btn" disabled={locBusy} onClick={async () => {
+              setLocBusy(true);
+              setCoords(await getPosition());
+              setLocBusy(false);
+            }}>{t("retry")}</button>
+          </div>
+        )}
+        <MarketEntryCard />
+      </main>
+    );
   }
 
   return (
@@ -152,15 +165,7 @@ export default function DiscoverPage() {
         )}
         {/* Always takes its line, so the list below does not jump when the location answer arrives (QA: CLS). */}
         <div className="note" style={{ minHeight: "1.6em" }}>
-          {coords !== undefined && (
-            <>
-              {usedLocation ? `📍 ${t("usingLocation")}` : t("usingProfile")}
-              {!usedLocation && (
-                <> · <button className="linkbtn" style={{ color: "var(--navy)", padding: 0 }}
-                  onClick={() => getPosition().then(setCoords)}>{t("useMyLocation")}</button></>
-              )}
-            </>
-          )}
+          {usedLocation && `📍 ${t("usingLocation")}`}
         </div>
       </div>
 

@@ -161,7 +161,8 @@ Revenue model: SUBSCRIPTION ONLY. No commission. There is NO free plan.
 ### 4.8 Location-based Discovery
 
 - Use PostGIS: `retailers.location GEOGRAPHY(Point,4326)` with GiST index.
-- Customers see nearby retailers based on their location (browser Geolocation, with pincode fallback). Default radius 5 km; the customer can increase the radius from Settings.
+- Customers see nearby retailers based on their location (browser Geolocation). Default radius 5 km; the customer can increase the radius from Settings.
+- **Location is required on "Shops near you"** (owner decision 2026-12-07): if the browser location is blocked or not available, the page shows "Location is needed" with how to allow it and a Try again button, and lists nothing (no pincode list). Only the browser's own permission popup is used. The shop's direct link/QR, favourites, bookings, wallet, profile and the marketplace are not blocked. The API keeps its pincode/city fallback (§11) for other callers.
 - Discovery query must combine: subscription status, plan `visibility_scope`, and customer's radius. Rules:
   - Status in (TRIAL, ACTIVE, GRACE) only
   - INDIA scope: visible anywhere (within radius filter if customer set one); CITY scope: same city as customer; PINCODE scope: same pincode as customer
