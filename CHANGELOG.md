@@ -472,3 +472,10 @@
 - Terms list only the app's real rules (points, 24-hour bookings, limits, shop responsibility, marketplace, plans with no refund, misuse, complaints).
 - Admin Settings → "Company details" (name, address, email, court city); placeholder text until filled. Strings in 8 languages.
 - 1 new pytest (company details: SUPER_ADMIN only, checks, shown via /legal); SPEC §4.15; checked in Chromium (English, Hindi, 320 px).
+
+## Test server: home page no longer jumps to the dashboard (owner request 2026-12-07)
+- On the test server (TEST MODE strip) a logged-in person now sees the home page with "Go to my dashboard" and "Logout".
+- The real app (production) is unchanged: a logged-in person still goes straight to their dashboard.
+- Uses the existing `/app-info` test-mode flag, so nothing extra to set up.
+- New string in 8 languages; SPEC §3 updated.
+- Checked in Chromium: logged-in user stays on home, the button opens the dashboard; full pytest run before commit.

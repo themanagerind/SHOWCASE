@@ -234,6 +234,7 @@ const en = {
   pv_confirm: "Delete my account now",
   pv_deleted: "Your account is deleted. Log in again within 120 days to bring it back.",
   pv_privacy: "Privacy notice",
+  home_myDash: "Go to my dashboard",
   ft_about: "About",
   ft_terms: "Terms",
   ft_privacy: "Privacy",
