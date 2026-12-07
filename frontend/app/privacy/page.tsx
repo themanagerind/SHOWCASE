@@ -12,16 +12,20 @@ export default function Privacy() {
   const { t } = useI18n();
   const [legal, setLegal] = useState<Legal | null>(null);
   useEffect(() => { api<Legal>("/legal").then(setLegal, () => setLegal(null)); }, []);
-  const parts = [["pr_collectH", "pr_collect"], ["pr_whyH", "pr_why"], ["pr_shareH", "pr_share"], ["pr_rightsH", "pr_rights"]] as const;
+  // Owner request 2026-12-07: say that shops get interest-based suggestions, and that no ad company gets data.
+  const parts = [
+    ["pr_collectH", ["pr_collect"]], ["pr_whyH", ["pr_why", "pr_noAds"]], ["pr_shareH", ["pr_share", "pr_interest"]],
+    ["pr_rightsH", ["pr_rights"]],
+  ] as const;
   return (
     <main className="stack">
       <div className="card stack">
         <h1>{t("pr_title")}</h1>
         <div className="banner info">{t("pr_draft")}</div>
-        {parts.map(([h, p]) => (
+        {parts.map(([h, ps]) => (
           <section key={h} className="stack">
             <h2>{t(h)}</h2>
-            <p>{t(p)}</p>
+            {ps.map((k) => <p key={k}>{t(k)}</p>)}
           </section>
         ))}
         <section className="stack">

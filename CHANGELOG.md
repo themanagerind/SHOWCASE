@@ -500,3 +500,10 @@
 - The "Shops within N km" heading is hidden when there is no location.
 - SPEC §4.8 updated; no new strings, API unchanged.
 - Checked in Chromium: blocked → note, search box, favourite shop shown; search still finds shops.
+
+## Privacy notice: shop suggestions and no ad trackers (owner request 2026-12-07)
+- New line: with contact consent, a joined shop may get you as a suggestion from views, favourite and WhatsApp/Call taps (last 30 days); turning consent off stops it.
+- New line: SHOWCASE shares no data with advertising companies and has no Facebook, Google or other ad trackers (checked in the code).
+- The consent checkbox is quoted with its exact Profile wording in each of the 8 languages.
+- SPEC §4.14: any future tracker or data sharing must update this notice first.
+- Checked in Chromium (English and Hindi); full pytest run before commit.

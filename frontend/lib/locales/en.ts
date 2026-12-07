@@ -286,6 +286,8 @@ const en = {
   pr_why: "To log you in, show nearby shops, run bookings and points, and stop misuse. We do not sell your data.",
   pr_shareH: "Who sees it",
   pr_share: "A shop sees your name and your bookings with that shop. It sees your full number only if you allowed contact.",
+  pr_interest: "If you allowed shops to contact you, a shop you joined may see that you are interested in it — how often you viewed its products, made it a favourite or tapped WhatsApp/Call in the last 30 days — and get you as a suggestion to call. Turn off \"Shops I join may contact me on my phone number\" in your Profile to stop this at once.",
+  pr_noAds: "We do not share your data with any advertising company. SHOWCASE has no Facebook, Google or other ad trackers.",
   pr_rightsH: "Your rights",
   pr_rights: "Download your data or delete your account any time from Profile → Account & privacy. If you log in with the same number within 120 days, everything comes back; after that it is removed for good.",
   pr_contactH: "Grievance officer",
