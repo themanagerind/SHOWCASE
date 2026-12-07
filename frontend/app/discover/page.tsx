@@ -199,7 +199,8 @@ export default function DiscoverPage() {
         )
       ) : (
         <>
-          {!searchOnly && !shopQuery.trim() && favourites.length > 0 && (
+          {/* Favourites show with or without location (owner decision 2026-12-07) */}
+          {!shopQuery.trim() && favourites.length > 0 && (
             <>
               <h2 className="section-title">♥ {t("favourites")}</h2>
               {favourites.map((f) => (
@@ -211,7 +212,7 @@ export default function DiscoverPage() {
                   </div>
                 </div>
               ))}
-              <h2 className="section-title">📍 {t("nearbyShops").replace("{n}", String(radius))}</h2>
+              {!searchOnly && <h2 className="section-title">📍 {t("nearbyShops").replace("{n}", String(radius))}</h2>}
             </>
           )}
           {error && (

@@ -493,3 +493,10 @@
 - Note text: "Turn on location to see shops near you… you can search a shop by name or category" + how to allow + Try again.
 - Location allowed: page unchanged. New string in 8 languages; SPEC §4.8 updated; API unchanged.
 - Checked in Chromium: blocked → empty until search, "kirana" finds the shop, 1 letter shows nothing; allowed → suggestions as before.
+
+## Without location: favourite shops still show (owner decision 2026-12-07)
+- With location blocked, "Shops near you" now also lists the customer's favourite shops ("My favourite shops").
+- Still no nearby suggestions, radius or product tab; shop search by name or category works as before.
+- The "Shops within N km" heading is hidden when there is no location.
+- SPEC §4.8 updated; no new strings, API unchanged.
+- Checked in Chromium: blocked → note, search box, favourite shop shown; search still finds shops.
