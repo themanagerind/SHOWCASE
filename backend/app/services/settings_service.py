@@ -21,6 +21,8 @@ DEFAULTS: dict[str, dict] = {
     "grievance": {"name": "", "email": "", "phone": ""},
     # Where an unhappy customer can talk to SHOWCASE before deleting their account (owner request 2026-12-07).
     "support": {"whatsapp": "", "phone": ""},
+    # Shown on About and Terms (owner decision 2026-12-07): filled by the owner/lawyer before launch.
+    "company": {"name": "", "address": "", "email": "", "city": ""},
 }
 
 LOGOS = ("gadgets", "fashion")
@@ -56,6 +58,12 @@ def validate(key: str, value: dict) -> dict:
         need(not email or re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email) is not None, "grievance.email is not valid")
         need(not phone or re.fullmatch(r"\+?[0-9 -]{8,20}", phone) is not None, "grievance.phone is not valid")
         value = {f: value[f].strip() for f in ("name", "email", "phone")}
+    elif key == "company":
+        for f, n in (("name", 120), ("address", 300), ("email", 120), ("city", 60)):
+            need(isinstance(value.get(f), str) and len(value[f].strip()) <= n, f"company.{f}: text up to {n}")
+        email = value["email"].strip()
+        need(not email or re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email) is not None, "company.email is not valid")
+        value = {f: value[f].strip() for f in ("name", "address", "email", "city")}
     elif key == "support":
         for f in ("whatsapp", "phone"):
             v = value.get(f)

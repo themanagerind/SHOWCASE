@@ -182,7 +182,8 @@ def test_grievance_contact_is_a_placeholder_until_the_owner_fills_it(client, log
 
     assert client.get("/api/v1/legal").json() == {"grievance_name": "", "grievance_email": "", "grievance_phone": "",
                                                   "grievance_set": False, "support_whatsapp_url": None,
-                                                  "support_phone": None}
+                                                  "support_phone": None, "company_name": "", "company_address": "",
+                                                  "company_email": "", "company_city": "", "company_set": False}
     sa = auth(make_admin_token(db, login, "9000000002", "SUPER_ADMIN"))
     support = auth(make_admin_token(db, login, "9000000003", "SUPPORT"))
     good = {"name": " Grievance Officer ", "email": "privacy@example.com", "phone": "+91 98765 43210"}
@@ -211,3 +212,20 @@ def test_support_contact_for_talk_to_us_first(client, login, db):
     assert legal["support_whatsapp_url"] == "https://wa.me/919876543210" and legal["support_phone"] == "+91 98765 43211"
     client.put("/api/v1/admin/settings/support", json={"whatsapp": "", "phone": ""}, headers=sa)
     assert client.get("/api/v1/legal").json()["support_whatsapp_url"] is None  # empty -> no "talk to us" button
+
+
+def test_company_details_for_about_and_terms(client, login, db):
+    """Owner decision 2026-12-07: About/Terms show the company details filled in admin Settings."""
+    from tests.api.test_subscription_api import make_admin_token
+
+    assert client.get("/api/v1/legal").json()["company_set"] is False
+    sa = auth(make_admin_token(db, login, "9000000002", "SUPER_ADMIN"))
+    support = auth(make_admin_token(db, login, "9000000003", "SUPPORT"))
+    good = {"name": " Showcase Retail Pvt Ltd ", "address": "12 MG Road, Indore 452001", "email": "hello@example.com",
+            "city": "Indore"}
+    assert client.put("/api/v1/admin/settings/company", json=good, headers=support).status_code == 403
+    for bad in ({**good, "email": "nope"}, {**good, "address": "x" * 301}, {"name": "A"}):
+        assert client.put("/api/v1/admin/settings/company", json=bad, headers=sa).status_code in (400, 422), bad
+    assert client.put("/api/v1/admin/settings/company", json=good, headers=sa).status_code == 200
+    legal = client.get("/api/v1/legal").json()
+    assert legal["company_set"] and legal["company_name"] == "Showcase Retail Pvt Ltd" and legal["company_city"] == "Indore"

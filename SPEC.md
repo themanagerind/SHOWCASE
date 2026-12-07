@@ -296,6 +296,14 @@ People (not businesses) buy and sell their own used items. Showcase only connect
 - A privacy notice page (`/privacy`, public) in plain language, linked from the profile and the login/signup screen. It is marked as a summary: the final legal text comes from the owner/lawyer.
 - **Grievance Officer**: admin Settings → "Grievance Officer" (`grievance` setting: name, email, phone; SUPER_ADMIN only; email/phone checked). Public `GET /legal` gives it to the privacy page, which shows "to be announced" until name + email or phone are set. Production launch waits for the legal text and this contact.
 
+### 4.15 About and Terms pages (owner decisions 2026-12-07)
+
+- Public `/about` (what SHOWCASE is, how it works in 3 steps, for shop owners, company details) and `/terms` (plain-language summary marked "final legal terms by the lawyer before launch").
+- Links **About · Terms · Privacy** at the bottom of every page except admin (home included).
+- Terms state only real app rules: one account per number with OTP; points are a discount, not money (no cash-out, sale or transfer); bookings (24 h, "I bought it", forfeit, shop cancel returns points, 2/5/20 limits); the shop is the seller and is responsible for product, price, bill and warranty; marketplace deals are between buyer and seller; shop plans, trial and grace; misuse can stop an account; complaints to the Grievance Officer.
+- **Shop plan fees are not refunded** (owner decision 2026-12-07): the plan runs to the end of the paid period.
+- **Company details**: admin Settings → "Company details" (`company` setting: name, registered address, email, court city; SUPER_ADMIN only). Public via `GET /legal`; About shows "will be published before launch" and Terms omit the courts line until name + address are set. Production launch waits for them.
+
 ## 5. Subscription System (Admin-controlled)
 
 - Plans: BASIC, PRO, PREMIUM. No free plan. Prices, features and limits are all editable by admin.

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import Header from "@/components/Header";
 import TestModeBanner from "@/components/TestModeBanner";
 import SwRegister from "@/components/SwRegister";
+import LegalFooter from "@/components/LegalFooter";
 import { I18nProvider } from "@/lib/i18n";
 import { API_URL } from "@/lib/api";
 import "./globals.css";
@@ -27,6 +28,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Header />
           <TestModeBanner />
           {children}
+          <LegalFooter />
           <SwRegister />
         </I18nProvider>
       </body>

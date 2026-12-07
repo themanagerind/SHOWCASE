@@ -314,3 +314,8 @@ fieldset.plain:disabled { opacity: .7; }
 .btn.danger { background: var(--danger); color: #fff; }
 .linkish { display: block; background: none; border: 0; padding: 6px 0; color: var(--muted); text-decoration: underline; cursor: pointer; text-align: left; font-family: inherit; font-size: 14px; min-height: 32px; }
 .btn.secondary.danger-outline { color: var(--danger); border-color: var(--danger); }
+
+/* About · Terms · Privacy links (owner request 2026-12-07) */
+.legal-footer { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; padding: 20px 16px 28px; font-size: 14px; color: var(--muted); }
+.legal-footer a { color: var(--muted); min-height: 32px; display: inline-flex; align-items: center; }
+.legal-list { margin: 0; padding-left: 22px; display: grid; gap: 6px; }

@@ -465,3 +465,10 @@
 - Admin Settings → new "Customer support" card (WhatsApp, phone); empty = no buttons. Privacy page now says where the options are.
 - Kept within DPDP s.6(4) / CCPA dark-pattern rules: nothing hidden, two honest steps, no forced reason. Strings in 8 languages.
 - 1 new pytest (support contact: SUPER_ADMIN only, number checks, WhatsApp link, empty hides); SPEC §4.14; checked in Chromium.
+
+## About and Terms pages (owner request 2026-12-07)
+- New public `/about` (what SHOWCASE is, how it works, for shop owners, company) and `/terms` (plain-language summary, lawyer writes the final text).
+- About · Terms · Privacy links at the bottom of every page except admin, visible on the home screen without scrolling.
+- Terms list only the app's real rules (points, 24-hour bookings, limits, shop responsibility, marketplace, plans with no refund, misuse, complaints).
+- Admin Settings → "Company details" (name, address, email, court city); placeholder text until filled. Strings in 8 languages.
+- 1 new pytest (company details: SUPER_ADMIN only, checks, shown via /legal); SPEC §4.15; checked in Chromium (English, Hindi, 320 px).

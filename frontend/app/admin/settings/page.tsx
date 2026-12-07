@@ -13,6 +13,7 @@ type Settings = {
   brand: { logo: string };
   grievance: { name: string; email: string; phone: string };
   support: { whatsapp: string; phone: string };
+  company: { name: string; address: string; email: string; city: string };
 };
 
 /** Logos in public/logos/ (keep in sync with settings_service.LOGOS). */
@@ -108,6 +109,17 @@ export default function AdminSettings() {
           <label className="mini">Phone number<input type="tel" value={s.support.phone}
             onChange={(e) => setS({ ...s, support: { ...s.support, phone: e.target.value } })} /></label>
           <button className="btn" onClick={() => save("support")}>Save customer support</button>
+        </div>
+        <div className="card stack">
+          <h2>Company details (About &amp; Terms)</h2>
+          <div className="note">Legal company name and address are shown on /about and /terms; the city is used for
+            &quot;courts at …&quot;. Fill this before launch (owner / lawyer).</div>
+          {(["name", "address", "email", "city"] as const).map((f) => (
+            <label key={f} className="mini">{{ name: "Company name", address: "Registered address", email: "Email", city: "Court city" }[f]}
+              <input type={f === "email" ? "email" : "text"} value={s.company[f]}
+                onChange={(e) => setS({ ...s, company: { ...s.company, [f]: e.target.value } })} /></label>
+          ))}
+          <button className="btn" onClick={() => save("company")}>Save company details</button>
         </div>
       </fieldset>
     </main>
