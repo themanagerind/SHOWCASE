@@ -19,6 +19,8 @@ DEFAULTS: dict[str, dict] = {
     # DPDP Act 2023 (audit P6-01): the person customers write to about their data. Placeholder until the owner /
     # lawyer fills it in admin Settings — no production launch before that (owner decision 2026-12-06).
     "grievance": {"name": "", "email": "", "phone": ""},
+    # Where an unhappy customer can talk to SHOWCASE before deleting their account (owner request 2026-12-07).
+    "support": {"whatsapp": "", "phone": ""},
 }
 
 LOGOS = ("gadgets", "fashion")
@@ -54,6 +56,12 @@ def validate(key: str, value: dict) -> dict:
         need(not email or re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email) is not None, "grievance.email is not valid")
         need(not phone or re.fullmatch(r"\+?[0-9 -]{8,20}", phone) is not None, "grievance.phone is not valid")
         value = {f: value[f].strip() for f in ("name", "email", "phone")}
+    elif key == "support":
+        for f in ("whatsapp", "phone"):
+            v = value.get(f)
+            need(isinstance(v, str) and (not v.strip() or re.fullmatch(r"\+?[0-9 -]{8,20}", v.strip()) is not None),
+                 f"support.{f} is not a valid number")
+        value = {f: value[f].strip() for f in ("whatsapp", "phone")}
     elif key == "shipping_markup":
         need(value.get("type") in ("FIXED", "PERCENT") and isinstance(value.get("value_paise"), int), "invalid markup")
     return {k: value[k] for k in DEFAULTS[key]}

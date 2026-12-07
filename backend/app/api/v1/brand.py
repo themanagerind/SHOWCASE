@@ -28,11 +28,16 @@ class LegalOut(BaseModel):
     grievance_email: str
     grievance_phone: str
     grievance_set: bool  # false until the owner fills admin Settings -> Grievance Officer
+    support_whatsapp_url: str | None = None  # "talk to us first" before deleting an account
+    support_phone: str | None = None
 
 
 @router.get("/legal", response_model=LegalOut)
 def legal(db: Session = Depends(get_db)):
     """DPDP Act 2023 (audit P6-01): the contact shown on the public privacy page."""
-    g = settings_service.get(db, "grievance")
+    from app.api.v1.retailers import wa_url
+
+    g, s = settings_service.get(db, "grievance"), settings_service.get(db, "support")
     return LegalOut(grievance_name=g["name"], grievance_email=g["email"], grievance_phone=g["phone"],
-                    grievance_set=bool(g["name"] and (g["email"] or g["phone"])))
+                    grievance_set=bool(g["name"] and (g["email"] or g["phone"])),
+                    support_whatsapp_url=wa_url(s["whatsapp"]), support_phone=s["phone"] or None)

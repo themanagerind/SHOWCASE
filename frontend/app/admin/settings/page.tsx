@@ -12,6 +12,7 @@ type Settings = {
   gst: { rate_bps: number; inclusive: boolean };
   brand: { logo: string };
   grievance: { name: string; email: string; phone: string };
+  support: { whatsapp: string; phone: string };
 };
 
 /** Logos in public/logos/ (keep in sync with settings_service.LOGOS). */
@@ -97,6 +98,16 @@ export default function AdminSettings() {
                 onChange={(e) => setS({ ...s, grievance: { ...s.grievance, [f]: e.target.value } })} /></label>
           ))}
           <button className="btn" onClick={() => save("grievance")}>Save grievance officer</button>
+        </div>
+        <div className="card stack">
+          <h2>Customer support</h2>
+          <div className="note">Shown to a customer who starts deleting their account: &quot;Is something wrong? Talk to us
+            first&quot;. Leave empty to hide the buttons.</div>
+          <label className="mini">WhatsApp number<input type="tel" value={s.support.whatsapp}
+            onChange={(e) => setS({ ...s, support: { ...s.support, whatsapp: e.target.value } })} /></label>
+          <label className="mini">Phone number<input type="tel" value={s.support.phone}
+            onChange={(e) => setS({ ...s, support: { ...s.support, phone: e.target.value } })} /></label>
+          <button className="btn" onClick={() => save("support")}>Save customer support</button>
         </div>
       </fieldset>
     </main>

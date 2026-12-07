@@ -181,7 +181,8 @@ def test_grievance_contact_is_a_placeholder_until_the_owner_fills_it(client, log
     from tests.api.test_subscription_api import make_admin_token
 
     assert client.get("/api/v1/legal").json() == {"grievance_name": "", "grievance_email": "", "grievance_phone": "",
-                                                  "grievance_set": False}
+                                                  "grievance_set": False, "support_whatsapp_url": None,
+                                                  "support_phone": None}
     sa = auth(make_admin_token(db, login, "9000000002", "SUPER_ADMIN"))
     support = auth(make_admin_token(db, login, "9000000003", "SUPPORT"))
     good = {"name": " Grievance Officer ", "email": "privacy@example.com", "phone": "+91 98765 43210"}
@@ -193,3 +194,20 @@ def test_grievance_contact_is_a_placeholder_until_the_owner_fills_it(client, log
     legal = client.get("/api/v1/legal").json()
     assert legal["grievance_set"] and legal["grievance_name"] == "Grievance Officer"
     assert legal["grievance_email"] == "privacy@example.com"
+
+
+def test_support_contact_for_talk_to_us_first(client, login, db):
+    """Owner request 2026-12-07: before deleting, the customer is offered a chat/call with SHOWCASE."""
+    from tests.api.test_subscription_api import make_admin_token
+
+    sa = auth(make_admin_token(db, login, "9000000002", "SUPER_ADMIN"))
+    support = auth(make_admin_token(db, login, "9000000003", "SUPPORT"))
+    good = {"whatsapp": "98765 43210", "phone": "+91 98765 43211"}
+    assert client.put("/api/v1/admin/settings/support", json=good, headers=support).status_code == 403
+    for bad in ({**good, "whatsapp": "chat with us"}, {"phone": "9876543210"}, {**good, "phone": 9876543210}):
+        assert client.put("/api/v1/admin/settings/support", json=bad, headers=sa).status_code in (400, 422), bad
+    assert client.put("/api/v1/admin/settings/support", json=good, headers=sa).status_code == 200
+    legal = client.get("/api/v1/legal").json()
+    assert legal["support_whatsapp_url"] == "https://wa.me/919876543210" and legal["support_phone"] == "+91 98765 43211"
+    client.put("/api/v1/admin/settings/support", json={"whatsapp": "", "phone": ""}, headers=sa)
+    assert client.get("/api/v1/legal").json()["support_whatsapp_url"] is None  # empty -> no "talk to us" button

@@ -1,12 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { api, isLoggedIn, logout, type Profile, RADIUS_OPTIONS } from "@/lib/api";
 import DeviceSessions from "@/components/DeviceSessions";
 import { PageLoading } from "@/components/LoadError";
 import MarketEntryCard from "@/components/MarketEntryCard";
-import PrivacyCard from "@/components/PrivacyCard";
 import { useI18n } from "@/lib/i18n";
 import { errorKey } from "@/lib/errors";
 import { safeNext } from "@/lib/safe-next";
@@ -108,7 +108,8 @@ function ProfileForm() {
       </form>
       <DeviceSessions />
       <MarketEntryCard />
-      <PrivacyCard />
+      {/* Data download + account deletion live one tap away (owner request 2026-12-07) */}
+      <Link className="note" href="/profile/privacy">{t("pv_settings")} →</Link>
     </main>
   );
 }

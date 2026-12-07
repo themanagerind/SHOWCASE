@@ -458,3 +458,10 @@
 - New public `/privacy` page in simple words (marked: final legal text by the lawyer), linked from profile and login/signup.
 - Admin Settings → Grievance Officer (name, email, phone); `/privacy` shows "to be announced" until it is filled. Strings in 8 languages.
 - 2 new pytest (request/cancel + admin views + customers blocked; grievance placeholder, validation, SUPER_ADMIN only); SPEC §4.14.
+
+## Account & privacy moved one tap away, "talk to us first" before delete (owner request 2026-12-07)
+- Profile no longer shows the data card; a small "Account & privacy" link at the bottom opens `/profile/privacy`.
+- "Delete my account" is now a small text link; it first shows "Is something wrong?" with WhatsApp/Call buttons, points, bookings and the 120-day rule, then "Keep my account" or "Continue to delete" (type DELETE).
+- Admin Settings → new "Customer support" card (WhatsApp, phone); empty = no buttons. Privacy page now says where the options are.
+- Kept within DPDP s.6(4) / CCPA dark-pattern rules: nothing hidden, two honest steps, no forced reason. Strings in 8 languages.
+- 1 new pytest (support contact: SUPER_ADMIN only, number checks, WhatsApp link, empty hides); SPEC §4.14; checked in Chromium.
