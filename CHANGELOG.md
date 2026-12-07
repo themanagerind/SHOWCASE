@@ -486,3 +486,10 @@
 - Not blocked: shop link/QR, favourites, bookings, wallet, profile, marketplace, shop setup. Only the browser's own popup is used.
 - New strings in 8 languages; SPEC §4.8 updated; API unchanged (pincode fallback stays for other callers).
 - Checked in Chromium: allowed → shops; denied → blocked, 0 API calls; allow + Try again → shops; other pages open.
+
+## Without location: no suggestions, but shop search works (owner decision 2026-12-07)
+- Location blocked: "Shops near you" shows no nearby list, favourites, radius or product tab — only a note and the shop search box.
+- Typing 2+ letters searches shops by name or category (same visibility rules as before, using the profile pincode/city).
+- Note text: "Turn on location to see shops near you… you can search a shop by name or category" + how to allow + Try again.
+- Location allowed: page unchanged. New string in 8 languages; SPEC §4.8 updated; API unchanged.
+- Checked in Chromium: blocked → empty until search, "kirana" finds the shop, 1 letter shows nothing; allowed → suggestions as before.

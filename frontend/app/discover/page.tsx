@@ -49,8 +49,8 @@ export default function DiscoverPage() {
       // My favourite shops come first; only shops that are open on Showcase right now (SPEC 4.8).
       api<Favourite[]>("/customers/me/favourites").then((f) => setFavourites(f.filter((x) => x.available))).catch(() => {});
     }
-    // Owner decision 2026-12-07: shops near you need the location; without it the page stops (no pincode list).
-    // An unanswered prompt keeps "waiting" (the getPosition timeout counts only after the person answers).
+    // Owner decisions 2026-12-07: without location there are no suggestions (no nearby / pincode list), but a shop
+    // can still be searched by name or category. An unanswered prompt keeps "waiting".
     getPosition().then(setCoords);
   }, []);
 
@@ -70,11 +70,13 @@ export default function DiscoverPage() {
     }
   }, [coords, radius, shopQuery, t]);
 
+  const searchOnly = coords === null; // location blocked / unavailable
+  const searching = shopQuery.trim().length >= 2;
   useEffect(() => {
-    if (!coords) return;
+    if (coords === undefined || (coords === null && !searching)) return;
     const id = setTimeout(() => load(0), shopQuery ? 300 : 0);
     return () => clearTimeout(id);
-  }, [coords, radius, shopQuery, load]);
+  }, [coords, radius, shopQuery, searching, load]);
 
   useEffect(() => {
     if (tab !== "products" || !coords) return;
@@ -111,23 +113,11 @@ export default function DiscoverPage() {
     }
   }
 
-  if (!coords) {
+  if (coords === undefined) {
     return (
       <main className="stack">
         <h1>{t("discover")}</h1>
-        {coords === undefined ? (
-          <div className="card stack" role="status">📍 {t("loc_wait")}</div>
-        ) : (
-          <div className="card stack" role="alert">
-            <h2>📍 {t("loc_needTitle")}</h2>
-            <p>{t("loc_needHelp")}</p>
-            <button className="btn" disabled={locBusy} onClick={async () => {
-              setLocBusy(true);
-              setCoords(await getPosition());
-              setLocBusy(false);
-            }}>{t("retry")}</button>
-          </div>
-        )}
+        <div className="card stack" role="status">📍 {t("loc_wait")}</div>
         <MarketEntryCard />
       </main>
     );
@@ -136,16 +126,28 @@ export default function DiscoverPage() {
   return (
     <main className="stack">
       <h1>{t("discover")}</h1>
-      <div className="tabs" role="tablist">
+      {searchOnly && (
+        <div className="card stack" role="status">
+          <h2>📍 {t("loc_needTitle")}</h2>
+          <p>{t("loc_searchOnly")}</p>
+          <p className="note">{t("loc_needHelp")}</p>
+          <button className="btn secondary" disabled={locBusy} onClick={async () => {
+            setLocBusy(true);
+            setCoords(await getPosition());
+            setLocBusy(false);
+          }}>{t("retry")}</button>
+        </div>
+      )}
+      {!searchOnly && <div className="tabs" role="tablist">
         <button role="tab" aria-selected={tab === "shops"} className={tab === "shops" ? "on" : ""} onClick={() => setTab("shops")}>
           {t("tabShops")}
         </button>
         <button role="tab" aria-selected={tab === "products"} className={tab === "products" ? "on" : ""} onClick={() => setTab("products")}>
           {t("tabProducts")}
         </button>
-      </div>
+      </div>}
       <div className="card stack">
-        <div>
+        {!searchOnly && <div>
           <div className="muted" style={{ marginBottom: 6 }}>{t("radius")}</div>
           <div className="chips">
             {RADIUS_OPTIONS.map((r) => (
@@ -154,8 +156,8 @@ export default function DiscoverPage() {
               </button>
             ))}
           </div>
-        </div>
-        {tab === "shops" ? (
+        </div>}
+        {tab === "shops" || searchOnly ? (
           <input type="search" aria-label={t("searchShops")} placeholder={t("searchShops")} value={shopQuery} onChange={(e) => setShopQuery(e.target.value)} />
         ) : (
           <>
@@ -164,12 +166,12 @@ export default function DiscoverPage() {
           </>
         )}
         {/* Always takes its line, so the list below does not jump when the location answer arrives (QA: CLS). */}
-        <div className="note" style={{ minHeight: "1.6em" }}>
+        {!searchOnly && <div className="note" style={{ minHeight: "1.6em" }}>
           {usedLocation && `📍 ${t("usingLocation")}`}
-        </div>
+        </div>}
       </div>
 
-      {tab === "products" ? (
+      {tab === "products" && !searchOnly ? (
         productsFailed ? (
           <div className="card error stack">{t("loadError")}
             <button className="btn secondary" onClick={() => setRetryKey((k) => k + 1)}>{t("retry")}</button></div>
@@ -197,7 +199,7 @@ export default function DiscoverPage() {
         )
       ) : (
         <>
-          {!shopQuery.trim() && favourites.length > 0 && (
+          {!searchOnly && !shopQuery.trim() && favourites.length > 0 && (
             <>
               <h2 className="section-title">♥ {t("favourites")}</h2>
               {favourites.map((f) => (
@@ -216,7 +218,7 @@ export default function DiscoverPage() {
             <div className="card error stack">{error}
               <button className="btn secondary" onClick={() => load(0)}>{t("retry")}</button></div>
           )}
-          {items === null ? (
+          {searchOnly && !searching ? null : items === null ? (
             <div className="card" style={{ minHeight: 240 }}>{t("loading")}</div>
           ) : items.length === 0 && !error ? (
             <div className="card muted">{t("noShopsNearby")}</div>
@@ -241,7 +243,7 @@ export default function DiscoverPage() {
           )}
         </>
       )}
-      {tab === "shops" && hasMore && <button className="btn secondary" onClick={() => load(items?.length ?? 0)}>{t("loadMore")}</button>}
+      {(tab === "shops" || searchOnly) && (!searchOnly || searching) && hasMore && <button className="btn secondary" onClick={() => load(items?.length ?? 0)}>{t("loadMore")}</button>}
       <MarketEntryCard />
     </main>
   );
