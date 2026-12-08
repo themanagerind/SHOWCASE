@@ -514,3 +514,10 @@
 - Admin-facing backend error messages say Partner; error codes are unchanged.
 - Code, URLs, API, audit names and database stay "retailer" (SPEC §3).
 - Checked in Chromium (admin list, user page, signup); full pytest run before commit.
+
+## Partner types: Product, Services, Manufacturer + add new (owner request 2026-12-08)
+- New `partner_types` table (migration 0021) with the 3 built-in types; each shop has one type, chosen by the Partner in the shop form.
+- Old shops start with no type; the Partner dashboard asks once until they pick one (8 languages).
+- SUPER_ADMIN adds, renames or hides types in Admin → Settings (no delete; audited); SUPER_ADMIN can change a shop's type.
+- Admin Partners list shows the type and filters by it; customers never see it (SPEC §3).
+- 6 new pytest tests (choice, hidden type, SUPER_ADMIN only, filter, audit); checked in Chromium; 431 tests pass.

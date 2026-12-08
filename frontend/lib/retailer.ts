@@ -11,6 +11,9 @@ export type MyShop = {
   slug: string;
   shop_name: string;
   category: string;
+  partner_type_id?: string | null; // null = not chosen yet (SPEC 3)
+  partner_type_code?: string | null;
+  partner_type_name?: string | null;
   city: string;
   whatsapp_url: string | null;
   plan_code: string | null;

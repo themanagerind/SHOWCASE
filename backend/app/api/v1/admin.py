@@ -10,9 +10,9 @@ from sqlalchemy.orm import Session
 
 from app.api.v1.subscriptions import gateway_dep, subscription_out
 from app.core.dependencies import require_admin
-from app.core.errors import Forbidden, NotFound
+from app.core.errors import DomainError, Forbidden, NotFound
 from app.db.session import get_db
-from app.models import AdminUser, Plan, Retailer, RetailerOffer, Subscription, SubscriptionAuditLog, User
+from app.models import AdminUser, PartnerType, Plan, Retailer, RetailerOffer, Subscription, SubscriptionAuditLog, User
 from app.models.enums import LIVE_SUBSCRIPTION_STATUSES, ShopApproval, SubscriptionStatus
 from app.schemas.subscription import (
     AdminPlanOut,
@@ -29,7 +29,7 @@ from app.schemas.subscription import (
     PlanPriceIn,
     PriceOverrideIn,
 )
-from app.services import admin_report_service, retailer_access_service, product_service, retailer_service, settings_service
+from app.services import admin_report_service, partner_type_service, retailer_access_service, product_service, retailer_service, settings_service
 from app.services import subscription_service as subs
 from app.services.payments.gateway import PaymentGateway
 
@@ -49,7 +49,10 @@ def _retailer(db: Session, retailer_id: uuid.UUID, acting: AdminUser | None = No
 
 
 def _row(db: Session, r: Retailer, sub: Subscription | None) -> AdminRetailerRow:
+    pt = db.get(PartnerType, r.partner_type_id) if r.partner_type_id else None
     return AdminRetailerRow(
+        partner_type_id=pt.id if pt else None, partner_type_code=pt.code if pt else None,
+        partner_type_name=pt.name if pt else None,
         id=r.id, slug=r.slug, shop_name=r.shop_name, city=r.city, phone=db.get(User, r.user_id).phone,
         status=sub.status.value if sub else None, plan_code=db.get(Plan, sub.plan_id).code if sub else None,
         billing_cycle=sub.billing_cycle if sub else None, current_period_end=sub.current_period_end if sub else None,
@@ -75,6 +78,7 @@ def list_retailers(
     status: SubscriptionStatus | None = None,
     no_plan: bool = False,
     deletion_requested: bool = False,
+    partner_type: str | None = Query(None, max_length=40, description="a Partner type id, or 'none' for not chosen"),
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0, le=10_000),
     _: AdminUser = Depends(any_admin),
@@ -100,6 +104,13 @@ def list_retailers(
         base = base.where(Subscription.id.is_(None))
     if deletion_requested:
         base = base.where(Retailer.deletion_requested_at.is_not(None))
+    if partner_type == "none":
+        base = base.where(Retailer.partner_type_id.is_(None))
+    elif partner_type:
+        try:
+            base = base.where(Retailer.partner_type_id == uuid.UUID(partner_type))
+        except ValueError:
+            raise DomainError("Unknown Partner type filter", code="invalid_partner_type") from None
     total = db.scalar(select(func.count()).select_from(base.subquery()))
     rows = db.execute(base.order_by(Retailer.created_at.desc()).limit(limit).offset(offset)).all()
     return AdminRetailerPage(total=total, items=[_row(db, r, s) for r, s in rows])
@@ -276,6 +287,58 @@ def go_live(retailer_id: uuid.UUID, body: GoLiveIn, admin: AdminUser = Depends(s
             db: Session = Depends(get_db)):
     """Owner decision 2026-12-06: a shop is online only while the SUPER_ADMIN has Go live switched on."""
     return _approval_row(db, retailer_service.set_live(db, admin, _retailer(db, retailer_id, admin), body.live))
+
+
+# --- Partner types (owner decisions 2026-12-08, SPEC 3) ----------------------------------------------------------
+
+class AdminPartnerTypeOut(BaseModel):
+    id: uuid.UUID
+    code: str | None
+    name: str
+    is_active: bool
+    partners: int  # shops with this type
+
+
+class PartnerTypeIn(BaseModel):
+    name: str = Field(min_length=2, max_length=60)
+
+
+class PartnerTypeEditIn(BaseModel):
+    name: str | None = Field(default=None, min_length=2, max_length=60)
+    is_active: bool | None = None
+
+
+class ShopPartnerTypeIn(BaseModel):
+    partner_type_id: uuid.UUID
+
+
+def _type_out(t: PartnerType, counts: dict) -> AdminPartnerTypeOut:
+    return AdminPartnerTypeOut(id=t.id, code=t.code, name=t.name, is_active=t.is_active, partners=counts.get(t.id, 0))
+
+
+@router.get("/partner-types", response_model=list[AdminPartnerTypeOut])
+def partner_types(_: AdminUser = Depends(any_admin), db: Session = Depends(get_db)):
+    counts = partner_type_service.counts(db)
+    return [_type_out(t, counts) for t in partner_type_service.list_types(db, active_only=False)]
+
+
+@router.post("/partner-types", response_model=AdminPartnerTypeOut, status_code=201)
+def add_partner_type(body: PartnerTypeIn, admin: AdminUser = Depends(super_admin), db: Session = Depends(get_db)):
+    return _type_out(partner_type_service.add(db, admin, body.name), {})
+
+
+@router.patch("/partner-types/{type_id}", response_model=AdminPartnerTypeOut)
+def edit_partner_type(type_id: uuid.UUID, body: PartnerTypeEditIn, admin: AdminUser = Depends(super_admin),
+                      db: Session = Depends(get_db)):
+    t = partner_type_service.edit(db, admin, type_id, name=body.name, is_active=body.is_active)
+    return _type_out(t, partner_type_service.counts(db))
+
+
+@router.put("/retailers/{retailer_id}/partner-type", response_model=AdminRetailerRow)
+def set_shop_partner_type(retailer_id: uuid.UUID, body: ShopPartnerTypeIn, admin: AdminUser = Depends(super_admin),
+                          db: Session = Depends(get_db)):
+    r = partner_type_service.set_for_shop(db, admin, _retailer(db, retailer_id, admin), body.partner_type_id)
+    return _row(db, r, subs.get_subscription(db, r.id))
 
 
 # --- overview reports and customers (owner request 2026-12-06; view only) -----------------------------------------

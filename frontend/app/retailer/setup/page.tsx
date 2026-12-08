@@ -7,6 +7,7 @@ import { errorKey } from "@/lib/errors";
 import { PageLoading } from "@/components/LoadError";
 import { useI18n } from "@/lib/i18n";
 import type { MyShop } from "@/lib/retailer";
+import PartnerTypeSelect from "@/components/PartnerTypeSelect";
 
 const slugify = (s: string) =>
   s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
@@ -18,6 +19,7 @@ export default function ShopSetupPage() {
     shop_name: "", slug: "", category: "", address_line: "", city: "", state: "", pincode: "",
     phone: "", whatsapp_number: "", upi_id: "", payment_link: "",
   });
+  const [partnerType, setPartnerType] = useState("");
   const [slugTouched, setSlugTouched] = useState(false);
   const [loc, setLoc] = useState<{ lat: number; lng: number } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -35,6 +37,7 @@ export default function ShopSetupPage() {
       if (s.approval_status === "APPROVED") { router.replace("/retailer"); return; }
       const str = (k: string) => (typeof s[k] === "string" ? (s[k] as string) : "");
       setExisting(s);
+      setPartnerType(s.partner_type_id ?? "");
       setSlugTouched(true);
       setF({
         shop_name: s.shop_name, slug: s.slug, category: s.category, address_line: str("address_line"), city: s.city,
@@ -74,7 +77,7 @@ export default function ShopSetupPage() {
     }
     setBusy(true);
     setErr(null);
-    const body: Record<string, unknown> = { ...f, lat: loc.lat, lng: loc.lng };
+    const body: Record<string, unknown> = { ...f, partner_type_id: partnerType, lat: loc.lat, lng: loc.lng };
     for (const k of ["state", "phone", "whatsapp_number", "upi_id", "payment_link"]) if (!body[k]) delete body[k];
     try {
       if (existing) {
@@ -111,6 +114,7 @@ export default function ShopSetupPage() {
             onChange={(e) => { setSlugTouched(true); setF({ ...f, slug: e.target.value.toLowerCase() }); }} />
           <div className="note">{t("r_linkHelp")}{f.slug || "…"}</div>
         </div>
+        <PartnerTypeSelect value={partnerType} onChange={setPartnerType} current={existing} />
         {field("category", t("r_category"), { required: true, placeholder: "Electronics" })}
         {field("address_line", t("r_address"), { required: true, autoComplete: "street-address" })}
         <div className="row">

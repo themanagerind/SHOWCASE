@@ -14,10 +14,11 @@ from app.core.config import get_settings
 from app.core.redis import get_redis
 from app.core.dependencies import get_current_retailer, get_current_user, require_plan, require_plan_or_pending
 from app.db.session import get_db
-from app.models import Retailer, Subscription, User
+from app.models import PartnerType, Retailer, Subscription, User
 from app.models.enums import ShopApproval
 from app.schemas.retailer import (
     KeepIn,
+    PartnerTypeOut,
     PhotoOut,
     ProductCreate,
     ProductOut,
@@ -31,7 +32,7 @@ from app.schemas.retailer import (
     SwapIn,
     SwapOut,
 )
-from app.services import customer_service, plan_service, product_service, retailer_service, shop_photo_service
+from app.services import customer_service, partner_type_service, plan_service, product_service, retailer_service, shop_photo_service
 
 router = APIRouter(prefix="/retailers", tags=["retailers"])
 
@@ -67,6 +68,7 @@ def _owner_out(db: Session, retailer: Retailer) -> RetailerOwnerOut:
     pending = retailer.approval_status != ShopApproval.APPROVED
     product_limits = plan_service.product_features(db, retailer) if pending and sub is None else features
     locked = product_service.is_locked(retailer, features, clock.now()) if retailer.first_swap_done else False
+    pt = db.get(PartnerType, retailer.partner_type_id) if retailer.partner_type_id else None
     return RetailerOwnerOut(
         **_public_out(retailer).model_dump(),
         id=retailer.id,
@@ -82,7 +84,8 @@ def _owner_out(db: Session, retailer: Retailer) -> RetailerOwnerOut:
         share_link=_share_link(retailer, "link"),
         plan_expired=sub is None and db.scalar(select(Subscription.id).where(Subscription.retailer_id == retailer.id)) is not None,
         approval_status=retailer.approval_status.value, rejection_reason=retailer.rejection_reason,
-        deletion_requested_at=retailer.deletion_requested_at,
+        deletion_requested_at=retailer.deletion_requested_at, partner_type_id=retailer.partner_type_id,
+        partner_type_code=pt.code if pt else None, partner_type_name=pt.name if pt else None,
     )
 
 
@@ -218,6 +221,13 @@ async def upload_photo(request: Request, retailer: Retailer = Depends(get_curren
 def media(photo_id: uuid.UUID, db: Session = Depends(get_db)):
     return Response(content=shop_photo_service.servable(db, photo_id), media_type="image/jpeg", headers={
         "Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff"})
+
+
+@router.get("/partner-types", response_model=list[PartnerTypeOut])
+def partner_types(db: Session = Depends(get_db)):
+    """The types a Partner can choose (hidden ones left out). Must stay above /{slug}."""
+    return [PartnerTypeOut(id=t.id, code=t.code, name=t.name)
+            for t in partner_type_service.list_types(db, active_only=True)]
 
 
 @router.get("/{slug}", response_model=StorefrontOut)

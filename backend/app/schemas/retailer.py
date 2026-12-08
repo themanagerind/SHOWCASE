@@ -91,6 +91,7 @@ def _check_timings(timings: dict | None) -> None:
 class RetailerBase(BaseModel):
     shop_name: str = Field(min_length=2, max_length=120)
     category: str = Field(min_length=2, max_length=60)
+    partner_type_id: uuid.UUID | None = None  # one of GET /retailers/partner-types (SPEC 3)
     description: str | None = Field(default=None, max_length=2000)
     photos: list[PhotoUrl] = Field(default_factory=list, max_length=10)
     address_line: str = Field(min_length=3, max_length=255)
@@ -119,6 +120,7 @@ class RetailerUpdate(BaseModel):
     slug: str | None = Field(default=None, min_length=3, max_length=60)
     shop_name: str | None = Field(default=None, min_length=2, max_length=120)
     category: str | None = Field(default=None, min_length=2, max_length=60)
+    partner_type_id: uuid.UUID | None = None
     description: str | None = Field(default=None, max_length=2000)
     photos: list[PhotoUrl] | None = Field(default=None, max_length=10)
     address_line: str | None = Field(default=None, min_length=3, max_length=255)
@@ -135,7 +137,7 @@ class RetailerUpdate(BaseModel):
 
     @model_validator(mode="after")
     def _validate(self):
-        no_nulls(self, ("slug", "shop_name", "category", "photos", "address_line", "city", "pincode", "lat", "lng",
+        no_nulls(self, ("slug", "shop_name", "category", "partner_type_id", "photos", "address_line", "city", "pincode", "lat", "lng",
                         "timings"))
         _check_timings(self.timings)
         return self
@@ -180,6 +182,9 @@ class RetailerOwnerOut(RetailerPublicOut):
     approval_status: str  # PENDING | APPROVED | REJECTED | SUSPENDED: online only when APPROVED
     rejection_reason: str | None = None
     deletion_requested_at: datetime | None = None  # asked the platform owner to delete this shop (DPDP, audit P6-01)
+    partner_type_id: uuid.UUID | None = None  # None = not chosen yet; the app asks (not shown to customers)
+    partner_type_code: str | None = None
+    partner_type_name: str | None = None  # also for a type that is now hidden, so the form can keep showing it
 
 
 class ShareOut(BaseModel):
@@ -263,3 +268,9 @@ class StorefrontOut(BaseModel):
 class PhotoOut(BaseModel):
     id: str
     url: str
+
+
+class PartnerTypeOut(BaseModel):
+    id: uuid.UUID
+    code: str | None  # PRODUCT / SERVICES / MANUFACTURER while unrenamed: the app translates these
+    name: str

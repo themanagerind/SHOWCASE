@@ -4,7 +4,7 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import AdminNav from "@/components/AdminNav";
 import { api, rupees } from "@/lib/api";
-import { adminError, dt, type RetailerDetail, useAdminGate, useIsSuperAdmin, VIEW_ONLY_NOTE } from "@/lib/admin";
+import { adminError, type AdminPartnerType, dt, type RetailerDetail, useAdminGate, useIsSuperAdmin, VIEW_ONLY_NOTE } from "@/lib/admin";
 import { toPaise } from "@/lib/retailer";
 
 const PLANS = ["BASIC", "PRO", "PREMIUM"];
@@ -21,8 +21,12 @@ export default function AdminRetailer() {
   const [ov, setOv] = useState({ amount: "", reason: "" });
   const [offer, setOffer] = useState({ offer_type: "PERCENT", value: "", plan_code: "", billing_cycle: "", from: "", until: "", reason: "" });
   const [planNow, setPlanNow] = useState("PRO");
+  const [types, setTypes] = useState<AdminPartnerType[]>([]);
+  const [ptype, setPtype] = useState("");
+  useEffect(() => { if (ok) api<AdminPartnerType[]>("/admin/partner-types").then(setTypes, () => {}); }, [ok]);
 
-  const load = useCallback(() => api<RetailerDetail>(`/admin/retailers/${id}`).then(setD), [id]);
+  const load = useCallback(() => api<RetailerDetail>(`/admin/retailers/${id}`)
+    .then((r) => { setD(r); setPtype(r.retailer.partner_type_id ?? ""); }), [id]);
   useEffect(() => { if (ok) load(); }, [ok, load]);
 
   async function act(label: string, fn: () => Promise<unknown>) {
@@ -55,6 +59,20 @@ export default function AdminRetailer() {
         <div className="muted">{d.retailer.phone} · <span className="cap">{d.retailer.city}</span> · <a href={`/${d.retailer.slug}`}>/{d.retailer.slug}</a></div>
         <div className="note">{d.stats.category} · {d.stats.address} · signed up {dt(d.stats.created_at)} · status: <b>{d.stats.approval_status === "APPROVED" ? "LIVE" : d.stats.approval_status === "PENDING" ? "WAITING FOR GO LIVE" : d.stats.approval_status}</b>
           {d.stats.rejection_reason && <> (reason: {d.stats.rejection_reason})</>}</div>
+        <div className="row" style={{ alignItems: "center" }}>
+          <div>Partner type: <b>{d.retailer.partner_type_name ?? "not chosen yet"}</b></div>
+          {isSuper && (
+            <>
+              <select aria-label="Change Partner type" value={ptype} onChange={(e) => setPtype(e.target.value)} style={{ flex: "0 0 160px" }}>
+                <option value="">Choose…</option>
+                {types.filter((x) => x.is_active || x.id === d.retailer.partner_type_id)
+                  .map((x) => <option key={x.id} value={x.id}>{x.name}{x.is_active ? "" : " (hidden)"}</option>)}
+              </select>
+              <button className="btn secondary" disabled={!ptype || ptype === d.retailer.partner_type_id}
+                onClick={() => act("Partner type", () => post("/partner-type", { partner_type_id: ptype }, "PUT"))}>Change type</button>
+            </>
+          )}
+        </div>
         {["APPROVED", "PENDING"].includes(d.stats.approval_status) && (
           <div className={`banner ${d.stats.approval_status === "APPROVED" ? "info" : "warn"}`}>
             Go live is <b>{d.stats.approval_status === "APPROVED" ? "ON" : "OFF"}</b>

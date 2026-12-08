@@ -24,6 +24,7 @@ const CODES: Record<string, MessageKey> = {
   customer_account_only: "e_customerOnly",
   retailer_account_only: "e_retailerOnly",
   shop_not_approved: "ap_notApproved",
+  invalid_partner_type: "pt_invalid",
 };
 
 export function errorKey(e: unknown): MessageKey {

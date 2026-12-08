@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import AdminNav from "@/components/AdminNav";
+import AdminPartnerTypes from "@/components/AdminPartnerTypes";
 import { api } from "@/lib/api";
 import { rememberLogo } from "@/lib/brand";
 import { adminError, useAdminGate, useIsSuperAdmin, VIEW_ONLY_NOTE } from "@/lib/admin";
@@ -44,6 +45,7 @@ export default function AdminSettings() {
       <h1>Settings</h1>
       {msg && <div className={msg.ok ? "success" : "banner warn"}>{msg.text}</div>}
       {!isSuper && <div className="banner">{VIEW_ONLY_NOTE}</div>}
+      <AdminPartnerTypes isSuper={isSuper} />
       <fieldset className="plain stack" disabled={!isSuper}>
         <div className="card stack">
           <h2>Logo (dashboard watermark)</h2>

@@ -26,6 +26,20 @@ from app.models.types import geo_point, pg_enum
 from app.models.user import User
 
 
+class PartnerType(Model):
+    """What kind of Partner a shop is (owner decision 2026-12-08): Product, Services, Manufacturer, plus types a
+    SUPER_ADMIN adds. Never deleted, only hidden, so a Partner's type never breaks. `code` is set only for the three
+    built-in types while their name is unchanged; the app then shows the name in the reader's language."""
+
+    __tablename__ = "partner_types"
+    __table_args__ = (Index("uq_partner_types_name_lower", text("lower(name)"), unique=True),)
+
+    code: Mapped[str | None] = mapped_column(String(20))
+    name: Mapped[str] = mapped_column(String(40))
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    sort_order: Mapped[int] = mapped_column(Integer, default=100, server_default="100")
+
+
 class Retailer(Model, SoftDelete):
     __tablename__ = "retailers"
     __table_args__ = (
@@ -38,6 +52,8 @@ class Retailer(Model, SoftDelete):
     slug: Mapped[str] = mapped_column(String(60), unique=True)
     shop_name: Mapped[str] = mapped_column(String(120))
     category: Mapped[str] = mapped_column(String(60))
+    # None = not chosen yet (shops from before 2026-12-08); the Partner is asked to choose.
+    partner_type_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("partner_types.id"), index=True)
     description: Mapped[str | None] = mapped_column(Text)
     photos: Mapped[list] = mapped_column(JSONB, default=list, server_default="[]")
     address_line: Mapped[str] = mapped_column(String(255))

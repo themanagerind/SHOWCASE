@@ -8,6 +8,7 @@ import ShopDeletionRequest from "@/components/ShopDeletionRequest";
 import DeviceSessions from "@/components/DeviceSessions";
 import RetailerNav from "@/components/RetailerNav";
 import RewardCard from "@/components/RewardCard";
+import PartnerTypeAsk from "@/components/PartnerTypeAsk";
 import { PageLoading } from "@/components/LoadError";
 import { useI18n } from "@/lib/i18n";
 import { fmtDate, useMyShop } from "@/lib/retailer";
@@ -24,6 +25,7 @@ export default function RetailerDashboard() {
   return (
     <main className="stack">
       <RetailerNav />
+      {!shop.partner_type_id && <PartnerTypeAsk onSaved={reload} />}
       <div className="card stack">
         <div>
           <h1>{shop.shop_name}</h1>

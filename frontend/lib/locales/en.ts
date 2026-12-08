@@ -590,6 +590,15 @@ const en = {
   ph_shopTitle: "Shop photos",
   ph_shopHelp: "Customers see the first photo on your shop page. Photos are made smaller automatically before upload.",
   ph_saved: "Photos saved",
+  pt_label: "What kind of Partner are you?",
+  pt_choose: "Choose…",
+  pt_PRODUCT: "Product (sell goods)",
+  pt_SERVICES: "Services (repair, salon, tuition…)",
+  pt_MANUFACTURER: "Manufacturer (make goods)",
+  pt_askTitle: "Tell us what kind of Partner you are",
+  pt_askNote: "Choose one. Only SHOWCASE sees this; customers do not.",
+  pt_save: "Save",
+  pt_invalid: "Choose one of the listed Partner types.",
 };
 
 export default en;

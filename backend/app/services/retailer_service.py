@@ -17,7 +17,7 @@ RESERVED_SLUGS = {
     "welcome", "retailer", "favourites", "profile", "offline", "manifest", "sw", "icon", "icons", "events",
     "me", "api", "admin", "app", "login", "logo", "logos", "logout", "signup", "auth", "settings", "shops", "shop", "retailers",
     "discover", "search", "credits", "wallet", "bookings", "orders", "help", "market", "about", "terms", "privacy", "static", "_next",
-    "screenshots", "robots", "sitemap", "not-found", "dashboard",
+    "screenshots", "robots", "sitemap", "not-found", "dashboard", "partner-types",
 }
 
 
@@ -82,6 +82,10 @@ def create(db: Session, user: User, data: dict) -> Retailer:
         raise Conflict("This shop link is already taken", code="slug_taken")
     lat, lng = data.pop("lat"), data.pop("lng")
     data["city"] = normalize_city(data["city"])
+    if data.get("partner_type_id") is not None:
+        from app.services import partner_type_service
+
+        partner_type_service.check_choice(db, None, data["partner_type_id"])
     retailer = Retailer(user_id=user.id, slug=slug, location=to_point(lat, lng), **data)
     retailer.approval_status = ShopApproval.PENDING
     db.add(retailer)
@@ -174,6 +178,10 @@ def update(db: Session, retailer: Retailer, data: dict) -> Retailer:
         retailer.location = to_point(lat, lng)
     if "city" in data:
         data["city"] = normalize_city(data["city"])
+    if "partner_type_id" in data:
+        from app.services import partner_type_service
+
+        partner_type_service.check_choice(db, retailer, data["partner_type_id"])
     for key, value in data.items():
         setattr(retailer, key, value)
     db.commit()

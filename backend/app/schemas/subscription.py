@@ -82,6 +82,9 @@ class AdminRetailerRow(BaseModel):
     current_period_end: datetime | None
     grace_ends_at: datetime | None
     deletion_requested_at: datetime | None = None  # the shop asked to delete its account (DPDP, audit P6-01)
+    partner_type_id: uuid.UUID | None = None  # None = the Partner has not chosen yet (SPEC 3)
+    partner_type_code: str | None = None
+    partner_type_name: str | None = None
 
 
 class AdminRetailerPage(BaseModel):
