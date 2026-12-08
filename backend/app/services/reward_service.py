@@ -166,14 +166,14 @@ def record_payout(db: Session, user: User, offer_id: uuid.UUID, retailer_id: uui
         raise Forbidden("Admins cannot record a payout to their own shop", code="own_shop")
     if db.scalar(select(RewardParticipant.id).where(RewardParticipant.offer_id == offer.id,
                                                     RewardParticipant.retailer_id == retailer_id)) is None:
-        raise DomainError("This retailer did not join the offer", code="not_participant")
+        raise DomainError("This Partner did not join the offer", code="not_participant")
     # Lock the wallet first: serialises payouts for this retailer, so the duplicate check below is reliable.
     wallet = wallet_service.get_wallet(db, WalletOwnerType.RETAILER, retailer_id, lock=True)
     if db.scalar(select(RewardPayout.id).where(RewardPayout.offer_id == offer.id, RewardPayout.retailer_id == retailer_id)):
         raise Conflict("Payout already recorded", code="payout_exists")
     got = collected(db, offer, retailer_id)
     if got < offer.threshold_paise:
-        raise DomainError("This retailer did not reach the threshold", code="not_qualified")
+        raise DomainError("This Partner did not reach the threshold", code="not_qualified")
     _require_earlier_offers_paid(db, offer, retailer_id)
     bal = balance_at_end(db, offer, retailer_id)
     payout = RewardPayout(offer_id=offer.id, retailer_id=retailer_id, points_collected_paise=got,

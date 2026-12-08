@@ -36,7 +36,7 @@ function AdminRetailers() {
   return (
     <main className="stack wide">
       <AdminNav />
-      <h1>Retailers {data && <span className="muted">({data.total})</span>}</h1>
+      <h1>Partners {data && <span className="muted">({data.total})</span>}</h1>
       <div className="row">
         <input type="text" aria-label="Search shop, phone, city" placeholder="Search shop, phone, city" value={q} onChange={(e) => setQ(e.target.value)} />
         <select aria-label="Subscription status" value={status} onChange={(e) => setStatus(e.target.value)} style={{ flex: "0 0 140px" }}>

@@ -507,3 +507,10 @@
 - The consent checkbox is quoted with its exact Profile wording in each of the 8 languages.
 - SPEC §4.14: any future tracker or data sharing must update this notice first.
 - Checked in Chromium (English and Hindi); full pytest run before commit.
+
+## Retailer is called "Partner" on screen (owner request 2026-12-08)
+- Admin pages: "Partners" tab and list, "Make Partner" / "Remove Partner role", plans, rewards, reviews, approvals and shop notes now say Partner.
+- Shop-owner texts in all 8 languages (signup, login messages, About "For Partners", no-favourites note) say Partner / पार्टनर in each script.
+- Admin-facing backend error messages say Partner; error codes are unchanged.
+- Code, URLs, API, audit names and database stay "retailer" (SPEC §3).
+- Checked in Chromium (admin list, user page, signup); full pytest run before commit.

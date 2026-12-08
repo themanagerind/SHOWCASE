@@ -47,7 +47,7 @@ export default function AdminUsers() {
             <div className="note">
               {c.shops_joined} shop{c.shops_joined === 1 ? "" : "s"} · {c.bookings} booking{c.bookings === 1 ? "" : "s"} · {rupees(c.wallet_paise)} points
               {c.signup_source === "THE_MANAGER" && <span className="status-pill">THE-MANAGER</span>}
-              {c.has_shop_account && <span className="status-pill">retailer</span>}
+              {c.has_shop_account && <span className="status-pill">Partner</span>}
             </div>
           </div>
           <span aria-hidden="true">›</span>

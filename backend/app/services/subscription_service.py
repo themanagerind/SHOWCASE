@@ -439,7 +439,7 @@ def record_manual_payment(db: Session, admin: AdminUser, retailer: Retailer, pla
 def _live_or_any_subscription(db: Session, retailer: Retailer) -> Subscription:
     sub = get_subscription(db, retailer.id, lock=True)
     if sub is None:
-        raise NotFound("This retailer has no subscription yet", code="no_subscription")
+        raise NotFound("This Partner has no subscription yet", code="no_subscription")
     return sub
 
 

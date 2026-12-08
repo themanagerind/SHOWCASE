@@ -108,7 +108,7 @@ export default function AdminRetailer() {
           plan_code: pay.plan_code, billing_cycle: pay.billing_cycle, reference: pay.reference.trim(),
           amount_paise: pay.amount.trim() ? toPaise(pay.amount) : null,
         }))}>Mark paid</button>
-        <div className="note">If the retailer is in a trial or a paid period, the new period starts when the current one ends.</div>
+        <div className="note">If the Partner is in a trial or a paid period, the new period starts when the current one ends.</div>
       </div>
 
       <div className="card stack">

@@ -102,7 +102,7 @@ def approve(db: Session, admin: AdminUser, retailer: Retailer, action: str = "sh
     if retailer.approval_status == ShopApproval.APPROVED:
         raise Conflict("This shop is already live", code="already_approved")
     if retailer.approval_status == ShopApproval.SUSPENDED:  # brought back only with "Make retailer" on the user
-        raise Conflict("This retailer was removed; make the user a retailer again", code="shop_suspended")
+        raise Conflict("This Partner was removed; make the user a Partner again", code="shop_suspended")
     old = retailer.approval_status.value
     retailer.approval_status, retailer.rejection_reason = ShopApproval.APPROVED, None
     retailer.reviewed_at, retailer.reviewed_by_admin_id = clock.now(), admin.id

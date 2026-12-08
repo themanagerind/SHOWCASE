@@ -45,7 +45,7 @@ export default function AdminApprovals() {
     <main className="stack wide">
       <AdminNav />
       <h1>Go live</h1>
-      <div className="note">Shops whose retailer has filled in the details. A shop is online only after you switch on Go live; its free trial starts then. You can switch it off any time on the shop&apos;s page.</div>
+      <div className="note">Shops whose Partner has filled in the details. A shop is online only after you switch on Go live; its free trial starts then. You can switch it off any time on the shop&apos;s page.</div>
       <div className="chips">
         {(["PENDING", "REJECTED"] as const).map((s) => (
           <button key={s} className={`chip ${tab === s ? "on" : ""}`} aria-pressed={tab === s} onClick={() => setTab(s)}>
@@ -68,7 +68,7 @@ export default function AdminApprovals() {
           {isSuper && tab === "PENDING" && (
             rejecting === r.id ? (
               <div className="stack">
-                <label htmlFor={`reason-${r.id}`}>Reason (the shop owner sees this)</label>
+                <label htmlFor={`reason-${r.id}`}>Reason (the Partner sees this)</label>
                 <textarea id={`reason-${r.id}`} value={reason} maxLength={300} rows={2} onChange={(e) => setReason(e.target.value)} />
                 <div className="row">
                   <button className="btn" style={{ background: "var(--danger)" }} disabled={busy || reason.trim().length < 3} onClick={() => act(r, "reject")}>Reject</button>

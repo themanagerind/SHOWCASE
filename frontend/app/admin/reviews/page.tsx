@@ -36,7 +36,7 @@ export default function AdminReviews() {
         <div className="card stack" key={f.id}>
           <div className="prow"><div className="info"><b>{f.shop_name}</b><div className="note">{f.author} · {dt(f.created_at)}</div></div><Stars value={f.rating} size={16} /></div>
           {f.comment && <div>“{f.comment}”</div>}
-          <div className="banner warn">Retailer&apos;s reason: {f.flag_reason}</div>
+          <div className="banner warn">Partner&apos;s reason: {f.flag_reason}</div>
           <div className="row">
             <button className="btn" onClick={() => confirm("Hide this review? It leaves the shop page and the average.") && resolve(f, "HIDE")}>Hide</button>
             <button className="btn secondary" onClick={() => resolve(f, "KEEP")}>Keep</button>

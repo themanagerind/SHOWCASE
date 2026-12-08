@@ -76,13 +76,13 @@ export default function AdminRewards() {
   return (
     <main className="stack wide">
       <AdminNav />
-      <h1>Retailer reward offers</h1>
+      <h1>Partner reward offers</h1>
       {msg && <div className={msg.ok ? "success" : "banner warn"}>{msg.text}</div>}
 
       {!isSuper && <div className="banner">{VIEW_ONLY_NOTE} (create / cancel offers; recording payouts is allowed)</div>}
       {isSuper && <form className="card stack" onSubmit={create}>
         <h2>New offer</h2>
-        <div className="note">Retailers who join and collect at least the threshold in the period get the percent of their wallet balance (at the end) as cash. Offers cannot overlap. Times are IST.</div>
+        <div className="note">Partners who join and collect at least the threshold in the period get the percent of their wallet balance (at the end) as cash. Offers cannot overlap. Times are IST.</div>
         <label>Name<input type="text" value={form.name} minLength={3} maxLength={120} required onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
         <label>Starts (IST)<input type="datetime-local" value={form.start} required onChange={(e) => setForm({ ...form, start: e.target.value })} /></label>
         <label>Ends (IST)<input type="datetime-local" value={form.end} required onChange={(e) => setForm({ ...form, end: e.target.value })} /></label>

@@ -49,7 +49,7 @@ def blockers(db: Session, customer: Customer, user: User) -> list[str]:
 
 
 _MESSAGES = {
-    "is_admin": "An admin cannot be made a retailer",
+    "is_admin": "An admin cannot be made a Partner",
     "open_bookings": "This user has open bookings; they must be closed first",
     "active_listings": "This user has items for sale in the marketplace; they must be removed or sold first",
 }
@@ -59,7 +59,7 @@ def grant(db: Session, admin: AdminUser, customer_id) -> User:
     customer, user = _customer(db, customer_id)
     shop_user = _shop_user(db, user.phone)
     if shop_user is not None and shop_user.retailer_granted_at is not None:
-        raise Conflict("This user is already a retailer", code="already_retailer")
+        raise Conflict("This user is already a Partner", code="already_retailer")
     problems = blockers(db, customer, user)
     if problems:
         raise Conflict(_MESSAGES[problems[0]], code=f"upgrade_{problems[0]}")
@@ -83,7 +83,7 @@ def revoke(db: Session, admin: AdminUser, customer_id) -> None:
     customer, user = _customer(db, customer_id)
     shop_user = _shop_user(db, user.phone)
     if shop_user is None or shop_user.retailer_granted_at is None:
-        raise Conflict("This user is not a retailer", code="not_retailer")
+        raise Conflict("This user is not a Partner", code="not_retailer")
     shop_user.retailer_granted_at = None
     shop = db.scalar(select(Retailer).where(Retailer.user_id == shop_user.id, Retailer.deleted_at.is_(None)))
     if shop is not None:

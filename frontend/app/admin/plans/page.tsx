@@ -40,8 +40,8 @@ function PlanEditor({ plan, onSaved }: { plan: AdminPlan; onSaved: (m: { ok: boo
         <label className="mini">Yearly ₹<input type="text" inputMode="decimal" value={yearly} onChange={(e) => setYearly(e.target.value)} /></label>
       </div>
       <select aria-label="Who gets the new price" value={applyTo} onChange={(e) => setApplyTo(e.target.value as "NEW_ONLY" | "ALL")}>
-        <option value="NEW_ONLY">Apply to NEW retailers only (existing keep their price)</option>
-        <option value="ALL">Apply to ALL retailers at their next renewal</option>
+        <option value="NEW_ONLY">Apply to NEW Partners only (existing keep their price)</option>
+        <option value="ALL">Apply to ALL Partners at their next renewal</option>
       </select>
       <button className="btn" onClick={() => confirm(`Change ${plan.code} prices?`) && savePrices()}>Save prices</button>
       <div className="row">
