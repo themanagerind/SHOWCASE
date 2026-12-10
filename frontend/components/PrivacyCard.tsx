@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { api, clearTokens, rupees } from "@/lib/api";
 import { fill } from "@/lib/bookings";
@@ -11,7 +10,8 @@ type Preview = { points_paise: number; open_bookings: number; restore_until: str
 type Legal = { support_whatsapp_url: string | null; support_phone: string | null };
 
 /** DPDP Act 2023 (audit P6-01): download my data, delete my account (120 days to undo by logging in again).
- * Owner request 2026-12-07: lives on its own page (Profile -> Account & privacy); deleting is a small link and
+ * Owner request 2026-12-10: lives in the privacy policy under "Your rights" (footer "Privacy" on every page, not on
+ * the profile screen); deleting is a small link and
  * first offers to talk to SHOWCASE. Two honest steps, nothing hidden (DPDP s.6(4), CCPA dark-pattern rules). */
 export default function PrivacyCard() {
   const { t } = useI18n();
@@ -72,7 +72,6 @@ export default function PrivacyCard() {
     <section className="card stack" aria-labelledby="pv-title">
       <h2 id="pv-title">{t("pv_title")}</h2>
       <button type="button" className="btn secondary" onClick={download} disabled={busy}>{t("pv_download")}</button>
-      <div><Link className="note" href="/privacy">{t("pv_privacy")}</Link></div>
       {step === "idle" && (
         <button type="button" className="linkish" onClick={startDelete} disabled={busy}>{t("pv_delete")}</button>
       )}

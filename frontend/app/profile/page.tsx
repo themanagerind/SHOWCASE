@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { api, isLoggedIn, logout, type Profile, RADIUS_OPTIONS } from "@/lib/api";
@@ -108,8 +107,7 @@ function ProfileForm() {
       </form>
       <DeviceSessions />
       <MarketEntryCard />
-      {/* Data download + account deletion live one tap away (owner request 2026-12-07) */}
-      <Link className="note" href="/profile/privacy">{t("pv_settings")} →</Link>
+      {/* Data download + account deletion live in the privacy policy, footer "Privacy" (owner request 2026-12-10) */}
     </main>
   );
 }

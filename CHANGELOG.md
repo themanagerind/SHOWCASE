@@ -521,3 +521,10 @@
 - SUPER_ADMIN adds, renames or hides types in Admin → Settings (no delete; audited); SUPER_ADMIN can change a shop's type.
 - Admin Partners list shows the type and filters by it; customers never see it (SPEC §3).
 - 6 new pytest tests (choice, hidden type, SUPER_ADMIN only, filter, audit); checked in Chromium; 431 tests pass.
+
+## Download / delete moved into the privacy policy (owner request 2026-12-10)
+- Profile no longer shows the "Account & privacy" link; nothing about deleting is on the profile screen.
+- Privacy policy → "Your rights" now holds "Download my data" and the small "Delete my account" link (same "talk to us first" + type DELETE steps).
+- Logged-out visitors get a login button that returns to /privacy#rights; Partner accounts are pointed to their shop dashboard.
+- Old /profile/privacy link opens /privacy#rights; "Your rights" text updated in all 8 languages (SPEC §4.14).
+- The footer "Privacy" link on every page keeps it reachable (DPDP); checked in Chromium; full pytest run before commit.
